@@ -16,6 +16,7 @@ import {
   Award,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { performLogout } from '@/lib/auth/logout';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import type { Assignment, AssignmentType, SubmissionStatus } from '@/lib/modules/assignment/types';
 
@@ -166,7 +167,7 @@ export default function StudentAssignmentsPage() {
                 </div>
               </div>
             </div>
-            <UserAvatarDropdown user={user} onLogout={() => router.push('/auth')} />
+            <UserAvatarDropdown user={user} onLogout={() => performLogout()} />
           </div>
         </div>
       </header>

@@ -40,7 +40,7 @@ interface UserContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string, tenantId?: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   setUserData: (userData: User | null) => void;
   // 角色判断方法
   hasRole: (role: SystemRole) => boolean;
@@ -313,21 +313,30 @@ function UserProviderInner({ children }: { children: ReactNode }) {
     }
   };
 
-  // 登出 - 按当前 URL 重新套用外部身份，而非清空
-  const logout = () => {
-    // 清除 localStorage
+  // 登出 - 必须调用服务端 API 清除 HttpOnly cookies
+  // 注意：此函数只清除凭据和状态，不做页面跳转
+  // 页面跳转由调用方负责（通常用 window.location.href 强制刷新）
+  const logout = async () => {
+    // 1. 调用服务端 API 清除 HttpOnly cookies（唯一可靠方式）
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (err) {
+      console.error('登出 API 调用失败:', err);
+    }
+
+    // 2. 清除 localStorage
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
-    
-    // 清除 Cookie
+
+    // 3. 清除客户端可读的 cookie（尽量清除，但 .coze.site 域的 cookie 需要服务端清除）
     document.cookie = 'accessToken=; path=/; max-age=0';
     document.cookie = 'user=; path=/; max-age=0';
-    
-    // 按当前 URL 重新套用外部身份（无参时为 null）
+
+    // 4. 清除 React 状态
     const urlUser = getUserFromURL();
     setUser(urlUser);
-    
+
     console.log('[AuthContext] 登出后重新同步身份:', urlUser ? '外部用户' : '无身份');
   };
 

@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Bell,
 } from 'lucide-react';
+import { performLogout } from '@/lib/auth/logout';
 
 // 用户类型
 interface TenantUser {
@@ -99,10 +100,7 @@ export default function TenantLayout({ children }: { children: ReactNode }) {
   }, [router]);
 
   const logout = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-    router.push('/auth');
+    performLogout();
   };
 
   if (loading) {

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Button, Card, Tag } from '@/components/ui-library';
 import { useUser } from '@/lib/textbook/UserContext';
+import { performLogout } from '@/lib/auth/logout';
 
 // 租户类型
 interface Tenant {
@@ -111,18 +112,11 @@ function AuthForm() {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      userLogout(); // 使用 UserProvider 的 logout
-      
-      setSuccess('已退出登录');
-      
-      setTimeout(() => {
-        setSuccess('');
-      }, 2000);
+      // performLogout 会：调用 API 清除 HttpOnly cookies → 清除 localStorage → 强制刷新到 /auth
+      await performLogout();
     } catch (err) {
       console.error('退出登录失败:', err);
       setError('退出登录失败，请重试');
-    } finally {
       setIsLoggingOut(false);
     }
   };
@@ -135,11 +129,18 @@ function AuthForm() {
     router.push(homePath);
   };
 
-  // 已登录用户 - 自动跳转（防止重复跳转）
+  // 已登录用户 - 自动跳转（防止重复跳转和登出后立即跳回）
   const hasNavigatedRef = useRef(false);
   
   useEffect(() => {
     if (user && !userLoading && !hasNavigatedRef.current) {
+      // 防循环：检查 URL 参数，如果有 logout=true 或 fresh=true 则不自动跳转
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('logout') === 'true' || params.get('fresh') === 'true') {
+        console.log('[Auth] 登出/刷新后，不自动跳转');
+        return;
+      }
+      
       hasNavigatedRef.current = true;
       const timer = setTimeout(() => {
         handleEnterSystem();

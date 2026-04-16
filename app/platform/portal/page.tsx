@@ -20,6 +20,7 @@ import {
   Play,
 } from 'lucide-react';
 import { useUser } from '@/lib/textbook/UserContext';
+import { performLogout } from '@/lib/auth/logout';
 import { Card, Button, Tag } from '@/components/ui-library';
 
 // 功能入口配置
@@ -149,9 +150,7 @@ export default function PlatformAdminPortal() {
               variant="outline"
               size="sm"
               onClick={() => {
-                localStorage.removeItem('accessToken');
-                document.cookie = 'accessToken=; path=/; max-age=0';
-                router.push('/auth');
+                performLogout();
               }}
             >
               退出登录

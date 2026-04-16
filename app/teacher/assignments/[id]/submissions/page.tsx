@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { performLogout } from '@/lib/auth/logout';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import type { Assignment, Question, Submission } from '@/lib/modules/assignment/types';
 
@@ -208,7 +209,7 @@ function SubmissionsContent({ assignmentId }: { assignmentId: string }) {
                 </div>
               </div>
             </div>
-            <UserAvatarDropdown user={user} onLogout={() => router.push('/auth')} />
+            <UserAvatarDropdown user={user} onLogout={() => performLogout()} />
           </div>
         </div>
       </header>

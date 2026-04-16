@@ -25,6 +25,7 @@ import {
   Send,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { performLogout } from '@/lib/auth/logout';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import type { AssignmentType, Question, QuestionType, QuestionOption } from '@/lib/modules/assignment/types';
 
@@ -472,7 +473,7 @@ function CreateAssignmentContent() {
                 <Send className="w-4 h-4" />
                 发布
               </button>
-              <UserAvatarDropdown user={user} onLogout={() => router.push('/auth')} />
+              <UserAvatarDropdown user={user} onLogout={() => performLogout()} />
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { performLogout } from '@/lib/auth/logout';
 
 export interface AuthUser {
   id: string;
@@ -260,38 +261,10 @@ export function useAuth(options: UseAuthOptions = {}) {
     };
   }, []);
 
-  // 登出 - 按当前 URL 重新套用外部身份
+  // 登出 - 调用 performLogout 统一处理
   const logout = useCallback(async () => {
-    // 清除 localStorage
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      
-      // 清除 Cookie
-      document.cookie = 'accessToken=; path=/; max-age=0';
-      document.cookie = 'user=; path=/; max-age=0';
-    }
-    
-    // 调用登出 API
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } catch (err) {
-      console.error('登出失败:', err);
-    }
-    
-    // 按当前 URL 重新套用外部身份（无参时留在当前页）
-    const urlUser = getUserFromURL();
-    if (urlUser) {
-      // 有外部身份，恢复外部身份
-      setUser(urlUser);
-      console.log('[useAuth] 登出后恢复外部身份');
-    } else {
-      // 无外部身份，跳转到登录页
-      setUser(null);
-      router.push(redirectPath);
-    }
-  }, [router, redirectPath]);
+    await performLogout();
+  }, []);
 
   return { user, loading, logout };
 }

@@ -19,6 +19,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { performLogout } from '@/lib/auth/logout';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import type { Assignment, Question, QuestionType, QuestionOption } from '@/lib/modules/assignment/types';
 
@@ -251,7 +252,7 @@ function AssignmentContent({ assignmentId }: { assignmentId: string }) {
                   </div>
                 </div>
               </div>
-              <UserAvatarDropdown user={user} onLogout={() => router.push('/auth')} />
+              <UserAvatarDropdown user={user} onLogout={() => performLogout()} />
             </div>
           </div>
         </header>
@@ -341,7 +342,7 @@ function AssignmentContent({ assignmentId }: { assignmentId: string }) {
                 </div>
               </div>
             </div>
-            <UserAvatarDropdown user={user} onLogout={() => router.push('/auth')} />
+            <UserAvatarDropdown user={user} onLogout={() => performLogout()} />
           </div>
           
           {/* 进度条 */}

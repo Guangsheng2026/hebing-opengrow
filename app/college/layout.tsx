@@ -15,6 +15,7 @@ import {
   X,
   ChevronRight,
 } from 'lucide-react';
+import { performLogout } from '@/lib/auth/logout';
 import { Button } from '@/components/ui-library';
 
 // 用户类型
@@ -112,11 +113,7 @@ export default function CollegeAdminLayout({ children }: { children: ReactNode }
 
   // 登出
   const logout = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('textbook_user');
-    router.push('/auth');
+    performLogout();
   };
 
   if (loading) {

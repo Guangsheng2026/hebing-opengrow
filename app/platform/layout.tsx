@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Button, Tag } from '@/components/ui-library';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
+import { performLogout } from '@/lib/auth/logout';
 
 // 用户类型
 interface AdminUser {
@@ -170,10 +171,7 @@ export default function PlatformLayout({ children }: AdminLayoutProps) {
   }, [router]);
 
   const logout = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-    router.push('/auth');
+    performLogout();
   };
 
   if (loading) {

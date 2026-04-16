@@ -18,6 +18,7 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { performLogout } from '@/lib/auth/logout';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import type { Assignment, AssignmentType, AssignmentStatus } from '@/lib/modules/assignment/types';
 
@@ -169,7 +170,7 @@ export default function TeacherAssignmentsPage() {
                 <Plus className="w-4 h-4" />
                 新建作业
               </button>
-              <UserAvatarDropdown user={user} onLogout={() => router.push('/auth')} />
+              <UserAvatarDropdown user={user} onLogout={() => performLogout()} />
             </div>
           </div>
         </div>
