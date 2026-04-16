@@ -40,6 +40,7 @@ import {
   listStages,
   deleteStageData,
   getFirstSlideByStages,
+  saveStageData,
 } from '@/lib/utils/stage-storage';
 import { ThumbnailSlide } from '@/components/slide-renderer/components/ThumbnailSlide';
 import type { Slide } from '@/lib/types/slides';
@@ -183,7 +184,53 @@ function HomePage() {
 
   const loadClassrooms = async () => {
     try {
-      const list = await listStages();
+      // 1. 先从 IndexedDB 加载
+      let list = await listStages();
+      
+      // 2. 如果 IndexedDB 为空，从数据库 API 加载并缓存到 IndexedDB
+      if (list.length === 0) {
+        try {
+          const token = localStorage.getItem('accessToken');
+          // 获取当前用户 ID
+          let userId: string | undefined;
+          try {
+            const userJson = localStorage.getItem('user');
+            if (userJson) {
+              const user = JSON.parse(userJson);
+              userId = user.id;
+            }
+          } catch { /* ignore */ }
+          
+          if (userId) {
+            const response = await fetch(`/api/classroom?userId=${encodeURIComponent(userId)}`, {
+              headers: token ? { Authorization: `Bearer ${token}` } : {},
+              credentials: 'include',
+            });
+            if (response.ok) {
+              const data = await response.json();
+              if (data.success && data.classrooms?.length > 0) {
+                // 将数据库课堂写入 IndexedDB 缓存
+                for (const c of data.classrooms) {
+                  if (c.stage) {
+                    await saveStageData(c.id, {
+                      stage: c.stage,
+                      scenes: c.scenes || [],
+                      currentSceneId: c.scenes?.[0]?.id || null,
+                      chats: [],
+                      author_id: c.author_id,
+                    });
+                  }
+                }
+                // 重新从 IndexedDB 加载
+                list = await listStages();
+              }
+            }
+          }
+        } catch (apiErr) {
+          log.error('Failed to load classrooms from API:', apiErr);
+        }
+      }
+
       setClassrooms(list);
       // Load first slide thumbnails
       if (list.length > 0) {
