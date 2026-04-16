@@ -75,13 +75,18 @@ export async function executePTCTrainingJob(
     });
 
     // 直接从需求分析构建 PTC_DemandOutput，不经过 RGC
+    const userInput = input.topic || '';
     const demandOutput = {
       domain: demandAnalysis.majorTag || input.majorTag || '通用实训',
       studentRole: demandAnalysis.studentRole || input.userRole || '学员',
       studentRoleTitle: demandAnalysis.studentRole || input.userRole || '学员',
-      objectives: demandAnalysis.factListFrame?.coreInfo?.professionalKnowledge || [],
-      focusPoints: demandAnalysis.toolSuggest || [],
-      npcRoles: (demandAnalysis.npcRoles || []).map((role, idx) => ({
+      objectives: demandAnalysis.factListFrame?.coreInfo?.professionalKnowledge?.length
+        ? demandAnalysis.factListFrame.coreInfo.professionalKnowledge
+        : [userInput].filter(Boolean),
+      focusPoints: (demandAnalysis.parsedIntent?.sceneKeywords || []).length > 0
+        ? demandAnalysis.parsedIntent!.sceneKeywords
+        : [userInput].filter(Boolean),
+      npcRoles: (demandAnalysis.npcRoles || []).map((role: string, idx: number) => ({
         name: role,
         roleTitle: role,
         roleType: idx === 0 ? 'stakeholder' : 'collaborator' as const,
@@ -117,6 +122,7 @@ export async function executePTCTrainingJob(
       demandAnalysis,
       taskCount: input.taskCount || 4,
       customHeaders: input.customHeaders,
+      userInput,
     });
 
     log.info(`[PTC 全域生成] 完成`, {

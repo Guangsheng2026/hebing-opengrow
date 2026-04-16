@@ -163,7 +163,7 @@ export async function generatePTCScene(
   log.info('[PTC Generator] 开始生成', { domain: demandOutput.domain });
 
   // Step 1: 尝试 AI 生成完整 PTC 场景
-  const aiResult = await tryPTCAIGeneration(demandOutput, demandAnalysis, taskCount, customHeaders);
+  const aiResult = await tryPTCAIGeneration(demandOutput, demandAnalysis, taskCount, customHeaders, userInput);
 
   if (aiResult) {
     const scene = buildPTCSceneFromAI(aiResult, demandOutput);
@@ -197,6 +197,7 @@ async function tryPTCAIGeneration(
   demandAnalysis: DemandAnalysisResult,
   taskCount: number,
   customHeaders?: Record<string, string>,
+  userInput?: string,
 ): Promise<PTC_AIOutput | null> {
   try {
     const { callLLM } = await import('@/lib/ai/llm');
@@ -209,14 +210,15 @@ async function tryPTCAIGeneration(
 设计原则：
 - 完全基于用户描述的真实场景来设计，不要套用任何预设范式
 - 角色关系、互动模式、规则约束都应该从场景本身的逻辑自然推导
-- 每个角色的行为和对话都应该像真实职场/场景中的人，而不是按模板表演`;
+- 每个角色的行为和对话都应该像真实职场/场景中的人，而不是按模板表演
+- 场景背景、角色描述、材料内容必须具体、真实、有细节，禁止使用"通用"、"实训"等空话
+- 材料内容必须像真实工作中会出现的文档，包含具体数据、名称、条款`;
 
     const userPrompt = `请设计以下实训场景：
 
-**用户需求**：${demand.domain}实训场景${demand.objectives.length > 0 ? '，目标：' + demand.objectives.join('、') : ''}
-**学生角色**：${demand.studentRole || '学员'}
+**用户需求（原始描述）**：${userInput || demand.objectives.join('、') || demand.domain}
+${demand.studentRole && demand.studentRole !== '学员' ? `**学生角色**：${demand.studentRole}` : ''}
 **专业领域**：${demand.domain}
-**学习目标**：${demand.objectives.length > 0 ? demand.objectives.join('、') : '掌握专业实践能力'}
 **难度**：${demand.difficulty}
 **任务数量**：${taskCount}
 
@@ -385,7 +387,7 @@ imagePrompts 必须包含：
 6. 生成 2-3 个 NPC，每个 NPC 至少持有 1 个 key 材料
 7. 材料内容必须具体可用，不能是空话`;
 
-    const LLM_TIMEOUT_MS = 60_000; // 60 秒超时
+    const LLM_TIMEOUT_MS = 120_000; // 120 秒超时
 
     let result;
     try {
@@ -559,16 +561,47 @@ function buildPTCSceneFromRules(
   taskCount: number,
   userInput?: string,
 ): PTC_RawScene {
+  // 使用用户输入作为核心内容来源
+  const userText = userInput || demand.objectives.join('、') || '';
+  const domain = demand.domain !== '通用实训' && demand.domain !== '通用'
+    ? demand.domain
+    : (userText.includes('销售') ? '销售管理' :
+       userText.includes('护理') || userText.includes('护士') ? '护理学' :
+       userText.includes('律师') || userText.includes('法庭') ? '法学' :
+       userText.includes('餐厅') || userText.includes('服务员') ? '餐饮服务' :
+       '专业实训');
+
+  // 从用户输入推断更具体的信息
+  const isConflict = userText.includes('冲突') || userText.includes('纠纷') || userText.includes('矛盾') || userText.includes('抢');
+  const isNegotiation = userText.includes('谈判') || userText.includes('协商') || userText.includes('沟通');
+  const isManagement = userText.includes('管理') || userText.includes('领导') || userText.includes('处理');
+  const isService = userText.includes('服务') || userText.includes('接待') || userText.includes('客户');
+
   // ---- 角色 ----
   const npcRoles = demand.npcRoles.length > 0
     ? demand.npcRoles
-    : [
-        { name: '导师', roleTitle: '指导老师', roleType: 'mentor' as const },
-        { name: '客户', roleTitle: '服务对象', roleType: 'stakeholder' as const },
-      ];
+    : isConflict || isNegotiation
+      ? [
+          { name: '张经理', roleTitle: '部门经理', roleType: 'stakeholder' as const },
+          { name: '李主管', roleTitle: '业务主管', roleType: 'collaborator' as const },
+        ]
+      : isService
+        ? [
+            { name: '王经理', roleTitle: '部门经理', roleType: 'stakeholder' as const },
+            { name: '刘助理', roleTitle: '业务助理', roleType: 'collaborator' as const },
+          ]
+        : [
+            { name: '王导师', roleTitle: '指导老师', roleType: 'mentor' as const },
+            { name: '赵客户', roleTitle: '服务对象', roleType: 'stakeholder' as const },
+          ];
 
   const validRoleTypes = ['stakeholder', 'expert', 'collaborator', 'mentor'] as const;
   type ValidRoleType = typeof validRoleTypes[number];
+
+  // 从用户输入推断真实的知识领域和考察点
+  const realFocusPoints = demand.focusPoints.length > 0 && demand.focusPoints[0] !== userText
+    ? demand.focusPoints
+    : extractFocusPointsFromInput(userText, domain);
 
   const npcCharacters: PTC_CharacterDef[] = npcRoles.map((role, idx) => {
     const rawRoleType = role.roleType || (idx === 0 ? 'stakeholder' : 'collaborator');
@@ -576,41 +609,60 @@ function buildPTCSceneFromRules(
       ? (rawRoleType as ValidRoleType)
       : 'collaborator';
 
+    // 根据角色名和用户输入生成具体描述
+    const roleDescriptions: Record<string, string> = {
+      '采购经理': '负责公司采购决策，掌握供应商信息和定价权',
+      '采购助理': '协助采购经理处理日常采购事务，了解具体数据',
+      '部门经理': '负责部门整体运营，关注合规和团队管理',
+      '业务主管': '负责具体业务执行，有自己的利益诉求和立场',
+      '指导老师': '有丰富的行业经验，会提供专业建议但也可能设置挑战',
+      '服务对象': '有明确的需求和期望，对服务质量有较高要求',
+      '业务助理': '熟悉业务流程和数据，是信息获取的关键人物',
+    };
+    const desc = roleDescriptions[role.roleTitle] || `${domain}领域的${role.roleTitle}，在场景中有明确的利益和立场`;
+
     return {
       id: `npc-${idx + 1}`,
       name: role.name,
       roleTitle: role.roleTitle || role.name,
       roleType,
       gender: (idx % 2 === 0 ? 'male' : 'female') as 'male' | 'female',
-      description: `${demand.domain}领域的${role.roleTitle || role.name}，与学生互动并提供专业指导`,
-      personality: '专业、耐心',
-      goal: `在${demand.domain}实训中扮演${role.roleTitle || role.name}角色`,
-      speakingStyle: '正式但友好',
+      description: desc,
+      personality: idx === 0 ? '严谨、有主见' : '灵活、注重细节',
+      goal: idx === 0 ? '维护自身利益，同时推动问题解决' : '完成自己的工作，配合但保持立场',
+      speakingStyle: idx === 0 ? '正式、直接' : '随和、务实',
       initialEmotion: 'calm' as const,
-      portraitPrompt: `${idx % 2 === 0 ? '男性' : '女性'}，${role.roleTitle || role.name}，${demand.domain}领域专业人士，职业装，专业自信的表情`,
+      portraitPrompt: `${idx % 2 === 0 ? '30-40岁男性' : '25-35岁女性'}，${role.roleTitle}，${domain}领域，职业正装，${idx % 2 === 0 ? '严肃自信的表情' : '认真专注的表情'}`,
       heldMaterials: [],
       materialDeliveryRules: [],
-      exclusiveKnowledge: demand.focusPoints.slice(idx * 2, idx * 2 + 3),
+      exclusiveKnowledge: realFocusPoints.slice(idx * 2, idx * 2 + 3),
       unknownTopics: [],
     };
   });
 
   // ---- 材料 ----
+  // 根据用户输入生成具体的材料内容
+  const material1Title = `${domain}相关政策规定`;
+  const material1Content = `# ${domain}相关政策规定\n\n## 适用范围\n${userText}\n\n## 核心条款\n${realFocusPoints.map((fp, i) => `${i + 1}. ${fp}`).join('\n')}\n\n## 处理原则\n- 必须依据公司规章制度处理\n- 兼顾各方利益，不得偏袒\n- 保护客户利益和公司声誉`;
+
+  const material2Title = `${domain}工作流程与规范`;
+  const material2Content = `# ${domain}工作流程与规范\n\n## 标准流程\n1. 了解事件经过和各方诉求\n2. 收集相关证据和材料\n3. 对照政策规定进行分析\n4. 制定处理方案\n5. 沟通协调各方\n6. 执行方案并跟进\n\n## 注意事项\n- 所有决策必须有据可依\n- 沟通时保持专业态度\n- 及时记录处理过程`;
+
   const basicMaterials: PTC_MaterialDef[] = [
     {
       id: 'material-basic-1',
-      title: `${demand.domain}基础知识手册`,
-      type: '手册',
-      content: `# ${demand.domain}基础知识手册\n\n本手册包含${demand.domain}领域的基础知识和操作规范。\n\n## 核心概念\n${demand.focusPoints.map((fp, i) => `${i + 1}. ${fp}`).join('\n')}\n\n## 操作规范\n请根据规范要求执行相关操作。`,
-      keyPoints: demand.focusPoints.slice(0, 3),
+      title: material1Title,
+      type: '政策文件',
+      content: material1Content,
+      keyPoints: realFocusPoints.slice(0, 3),
       layer: 'basic' as const,
       deliveredAtStart: true,
     },
     {
       id: 'material-basic-2',
-      title: '工作流程指南',
+      title: material2Title,
       type: '文档',
-      content: `# 工作流程指南\n\n标准工作流程和注意事项。\n\n## 流程步骤\n1. 了解需求\n2. 分析问题\n3. 制定方案\n4. 执行验证\n5. 总结反馈`,
+      content: material2Content,
       keyPoints: ['按流程执行', '注意规范', '及时反馈'],
       layer: 'basic' as const,
       deliveredAtStart: true,
@@ -619,15 +671,15 @@ function buildPTCSceneFromRules(
 
   const keyMaterials: PTC_MaterialDef[] = npcCharacters.map((npc, idx) => ({
     id: `material-key-${idx + 1}`,
-    title: `${npc.roleTitle}专属资料`,
-    type: '文档',
-    content: `# ${npc.roleTitle}专属资料\n\n这是${npc.name}持有的关键信息，包含专业数据和内部资料。\n\n## 关键数据\n${npc.exclusiveKnowledge.slice(0, 3).map(k => `- ${k}`).join('\n')}`,
+    title: `${npc.name}的关键信息`,
+    type: '内部资料',
+    content: `# ${npc.name}的关键信息\n\n这是${npc.name}掌握的内部信息，包含${domain}相关的核心数据。\n\n## ${npc.roleTitle}掌握的关键事实\n${npc.exclusiveKnowledge.slice(0, 3).map(k => `- ${k}`).join('\n')}\n\n## ${npc.name}的立场和诉求\n- 作为${npc.roleTitle}，${npc.description}\n- 需要学生通过有效沟通才能获取此信息`,
     keyPoints: npc.exclusiveKnowledge.slice(0, 2),
     layer: 'key' as const,
     deliveredAtStart: false,
     heldByNPC: npc.id,
-    acquireCondition: `向${npc.name}说明需要了解相关${demand.domain}信息`,
-    acquireHint: `可以尝试向${npc.name}询问专业问题，表达你的学习需求`,
+    acquireCondition: `向${npc.name}说明来意，表明你需要了解相关信息来解决问题`,
+    acquireHint: `可以尝试向${npc.name}展示你已了解的基本情况，再请求更多信息`,
   }));
 
   const materials = [...basicMaterials, ...keyMaterials];
@@ -639,28 +691,28 @@ function buildPTCSceneFromRules(
     npc.materialDeliveryRules = npcKeyMats.map(m => ({
       materialId: m.id,
       deliveryCondition: m.acquireCondition || `向${npc.name}询问`,
-      deliveryDialogue: `好的，我这里有相关资料，你可以参考。`,
+      deliveryDialogue: `好的，既然你需要了解这些情况，我这里有些资料你可以参考。`,
     }));
   }
 
   // ---- 任务 ----
-  const tasks: PTC_TaskDef[] = Array.from({ length: taskCount }, (_, idx) => {
+  // 根据用户输入生成具体的任务
+  const taskConfigs = buildTaskConfigsFromInput(userText, domain, realFocusPoints, taskCount);
+
+  const tasks: PTC_TaskDef[] = taskConfigs.map((tc, idx) => {
     const isFirst = idx === 0;
     const isLast = idx === taskCount - 1;
-    const taskTypes: PTC_TaskDef['type'][] = ['discussion', 'choice', 'analysis', 'operation'];
     const requiredMatIds = isFirst
       ? basicMaterials.map(m => m.id)
       : [...basicMaterials.map(m => m.id), keyMaterials[Math.min(idx - 1, keyMaterials.length - 1)]?.id].filter(Boolean) as string[];
 
     return {
       id: `task-${idx + 1}`,
-      title: isLast ? '综合应用与总结' : (isFirst ? `${demand.domain}基础认知` : `${demand.domain}进阶实践 ${idx}`),
-      description: isLast
-        ? `综合运用所学知识，完成${demand.domain}实训的综合任务`
-        : `通过互动学习${demand.domain}的${demand.focusPoints[idx % demand.focusPoints.length] || '核心内容'}`,
-      type: taskTypes[idx % taskTypes.length],
-      objective: isLast ? '综合运用并总结' : `掌握${demand.focusPoints[idx % demand.focusPoints.length] || '核心技能'}`,
-      keyPoints: demand.focusPoints.slice(idx, idx + 2),
+      title: tc.title,
+      description: tc.description,
+      type: tc.type,
+      objective: tc.objective,
+      keyPoints: tc.keyPoints,
       sequence: idx + 1,
       requiredMaterials: requiredMatIds,
       passConditions: [
@@ -669,10 +721,10 @@ function buildPTCSceneFromRules(
         { type: 'task_scored' as const, description: '任务得分≥60分', target: 60 },
       ],
       passScore: 60,
-      successConditions: [`完成${demand.domain}${isFirst ? '基础' : isLast ? '综合' : '进阶'}任务目标`],
+      successConditions: [tc.objective],
       failureConditions: ['未达成任务目标', '时间超时'],
       scoringDimensions: [
-        { name: '专业知识', description: `${demand.domain}知识掌握程度`, maxScore: 40, weight: 0.4 },
+        { name: '专业知识', description: `${domain}知识掌握程度`, maxScore: 40, weight: 0.4 },
         { name: '沟通能力', description: '沟通效率与表达清晰度', maxScore: 30, weight: 0.3 },
         { name: '问题解决', description: '解决方案的合理性与有效性', maxScore: 30, weight: 0.3 },
       ],
@@ -686,8 +738,8 @@ function buildPTCSceneFromRules(
 
   // ---- 图片提示词 ----
   const imagePrompts: PTC_ImagePrompts = {
-    cover: `${demand.domain}实训场景封面，专业教育风格，${demand.difficulty}难度，现代设计`,
-    venue: `${demand.domain}工作场景，${demand.objectives[0] || '专业实践'}环境，真实工作场所氛围`,
+    cover: `${domain}场景封面，专业商务风格，${userText.slice(0, 20)}`,
+    venue: `${domain}工作场景，真实职场环境，办公区域`,
     portraits: npcCharacters.map(char => ({
       characterId: char.id,
       characterName: char.name,
@@ -695,25 +747,37 @@ function buildPTCSceneFromRules(
     })),
   };
 
+  // 场景背景从用户输入推断
+  const sceneBackground = userText
+    ? `你${userText}。现在你需要面对相关各方，了解情况、收集信息、协调沟通，最终妥善解决问题。`
+    : `${domain}专业实训环境，配备了完整的实践工具和资料`;
+
+  const sceneLocation = isManagement ? `${domain}办公室` :
+    isNegotiation ? `${domain}会议室` :
+    isService ? `${domain}服务大厅` :
+    `${domain}工作场所`;
+
   return {
     scene: {
-      title: userInput || `${demand.domain}实训场景`,
-      background: `${demand.domain}专业实训环境，配备了完整的实践工具和资料`,
+      title: userText ? userText.slice(0, 30) + (userText.length > 30 ? '...' : '') : `${domain}实训场景`,
+      background: sceneBackground,
       time: '工作日 上午 9:00',
-      location: `${demand.domain}实训中心`,
-      atmosphere: '正式',
+      location: sceneLocation,
+      atmosphere: isConflict ? '紧张' : isNegotiation ? '正式' : '专业',
     },
     studentRole: {
-      name: demand.studentRole,
+      name: demand.studentRole || '学员',
       roleTitle: demand.studentRoleTitle || '学员',
-      description: `${demand.domain}领域学员，${demand.objectives[0] || '通过实训提升专业能力'}`,
-      goal: demand.objectives[0] || '完成实训任务',
+      description: userText
+        ? `你是${demand.studentRole || '相关人员'}，${userText}`
+        : `${domain}领域学员，通过实训提升专业能力`,
+      goal: userText ? `妥善处理当前情况，达成各方满意的结果` : '完成实训任务',
     },
     characters: npcCharacters,
     tasks,
     materials,
     scoring: {
-      knowledgePoints: demand.focusPoints,
+      knowledgePoints: realFocusPoints,
       capabilityDimensions: [
         { dimensionId: 'practical_operation', dimensionName: '实践操作能力', weight: 0.35, maxScore: 100, passingScore: 60 },
         { dimensionId: 'communication', dimensionName: '沟通表达能力', weight: 0.35, maxScore: 100, passingScore: 60 },
@@ -724,8 +788,96 @@ function buildPTCSceneFromRules(
     },
     imagePrompts,
     difficulty: demand.difficulty,
-    domain: demand.domain,
+    domain,
   };
+}
+
+// ============================================
+// 从用户输入提取考察重点
+// ============================================
+
+function extractFocusPointsFromInput(input: string, domain: string): string[] {
+  const points: string[] = [];
+
+  // 关键词匹配推断
+  const keywordMap: Record<string, string[]> = {
+    '销售|客户|推销|业绩': ['客户关系管理', '销售流程规范', '利益冲突处理', '沟通说服技巧'],
+    '冲突|纠纷|矛盾|抢': ['冲突调解策略', '利益平衡分析', '规章制度应用', '沟通协调能力'],
+    '管理|领导|处理|决策': ['管理决策流程', '团队协调方法', '问题分析能力', '方案制定与执行'],
+    '谈判|协商|合同': ['谈判策略与技巧', '利益分析与权衡', '方案设计能力', '风险评估'],
+    '护理|护士|患者|血压': ['生命体征测量', '患者沟通技巧', '护理操作规范', '异常情况处理'],
+    '律师|辩护|法庭|案件': ['法律条文应用', '辩论技巧', '证据分析能力', '庭审流程规范'],
+    '服务|接待|餐厅|顾客': ['服务流程规范', '顾客需求分析', '问题处理能力', '服务标准执行'],
+  };
+
+  for (const [keywords, pointsList] of Object.entries(keywordMap)) {
+    const regex = new RegExp(keywords);
+    if (regex.test(input)) {
+      points.push(...pointsList);
+    }
+  }
+
+  if (points.length === 0) {
+    points.push(
+      `${domain}核心知识应用`,
+      '沟通协调能力',
+      '问题分析与解决',
+      '专业规范执行',
+    );
+  }
+
+  return points.slice(0, 6);
+}
+
+// ============================================
+// 从用户输入构建任务配置
+// ============================================
+
+interface TaskConfig {
+  title: string;
+  description: string;
+  type: PTC_TaskDef['type'];
+  objective: string;
+  keyPoints: string[];
+}
+
+function buildTaskConfigsFromInput(
+  input: string,
+  domain: string,
+  focusPoints: string[],
+  taskCount: number,
+): TaskConfig[] {
+  const isConflict = input.includes('冲突') || input.includes('纠纷') || input.includes('矛盾') || input.includes('抢');
+  const isNegotiation = input.includes('谈判') || input.includes('协商');
+  const isManagement = input.includes('管理') || input.includes('领导') || input.includes('处理');
+
+  // 根据场景类型生成任务模板
+  const templates: TaskConfig[] = [];
+
+  if (isConflict || isManagement) {
+    templates.push(
+      { title: '了解事件经过', description: `与相关人员沟通，了解事情的来龙去脉，收集各方说法和立场`, type: 'discussion', objective: '全面掌握事件事实', keyPoints: [focusPoints[0] || '信息收集', '沟通技巧'] },
+      { title: '分析问题与收集依据', description: `根据收集到的信息，对照相关政策规定，分析问题的关键所在`, type: 'analysis', objective: '找准问题根源和关键利益方', keyPoints: [focusPoints[1] || '问题分析', '政策依据'] },
+      { title: '制定处理方案', description: `综合考虑各方利益和政策要求，制定解决方案`, type: 'choice', objective: '制定各方均可接受的方案', keyPoints: [focusPoints[2] || '方案制定', '利益平衡'] },
+      { title: '沟通执行与总结', description: `将方案与各方沟通，获得认可并执行，总结经验教训`, type: 'operation', objective: '妥善解决问题并总结经验', keyPoints: [focusPoints[3] || '沟通执行', '经验总结'] },
+    );
+  } else if (isNegotiation) {
+    templates.push(
+      { title: '了解对方立场', description: `通过初步沟通，了解对方的需求和底线`, type: 'discussion', objective: '掌握对方核心诉求', keyPoints: [focusPoints[0] || '需求分析', '倾听技巧'] },
+      { title: '准备谈判方案', description: `根据了解到的信息，准备多个谈判方案和筹码`, type: 'analysis', objective: '制定灵活的谈判策略', keyPoints: [focusPoints[1] || '策略制定', '方案准备'] },
+      { title: '进行关键谈判', description: `与对方进行正式谈判，争取最有利的结果`, type: 'choice', objective: '达成双方可接受的协议', keyPoints: [focusPoints[2] || '谈判技巧', '利益权衡'] },
+      { title: '确认与总结', description: `确认谈判结果，整理协议要点，总结谈判经验`, type: 'operation', objective: '落实谈判成果', keyPoints: [focusPoints[3] || '协议确认', '经验总结'] },
+    );
+  } else {
+    templates.push(
+      { title: `${domain}基础认知`, description: `了解${domain}的基本情况和工作要求`, type: 'discussion', objective: `掌握${domain}基础知识`, keyPoints: focusPoints.slice(0, 2) },
+      { title: `${domain}核心实践`, description: `在场景中实际操作，运用专业知识解决问题`, type: 'analysis', objective: '能够独立分析问题', keyPoints: focusPoints.slice(1, 3) },
+      { title: `${domain}进阶挑战`, description: `面对更复杂的情况，综合运用所学解决问题`, type: 'choice', objective: '综合运用知识解决复杂问题', keyPoints: focusPoints.slice(2, 4) },
+      { title: '综合应用与总结', description: '整合所有学习成果，完成综合任务', type: 'operation', objective: '全面掌握并总结', keyPoints: focusPoints.slice(0, 3) },
+    );
+  }
+
+  return templates.slice(0, taskCount);
 }
 
 // ============================================
