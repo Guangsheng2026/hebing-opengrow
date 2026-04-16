@@ -65,12 +65,12 @@ export async function GET(request: NextRequest) {
     let parentOrganizationType = null;
     const organizationPath: Array<{ id: string; name: string; type: string }> = [];
 
-    if (userResult.organization_id) {
+    if (userResult.primary_organization_id) {
       // 获取用户的组织信息
       const { data: userOrg } = await db
         .from('organizations')
         .select('id, name, type, parent_id')
-        .eq('id', userResult.organization_id)
+        .eq('id', userResult.primary_organization_id)
         .single();
 
       if (userOrg) {
@@ -257,7 +257,7 @@ export async function GET(request: NextRequest) {
         identityType: userResult.identity_type, // 身份类型：teacher/student/staff
         identityNumber: userResult.identity_number, // 工号/学号
         status: userResult.status,
-        organizationId: userResult.organization_id,
+        organizationId: userResult.primary_organization_id,
         organizationName, // 组织名称（班级/专业/学院）
         organizationType, // 组织类型
         parentOrganizationName, // 父组织名称

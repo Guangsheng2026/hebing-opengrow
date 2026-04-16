@@ -17,6 +17,7 @@ import {
   Moon,
   Monitor,
   ChevronUp,
+  Users,
   ArrowLeft,
 } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
@@ -43,6 +44,7 @@ import {
 } from '@/lib/utils/stage-storage';
 import { ThumbnailSlide } from '@/components/slide-renderer/components/ThumbnailSlide';
 import type { Slide } from '@/lib/types/slides';
+import { PublishToClassModal } from '@/src/components/publish-to-class-modal';
 import { useMediaGenerationStore } from '@/lib/store/media-generation';
 import { toast } from 'sonner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -141,6 +143,11 @@ function HomePage() {
   const [classrooms, setClassrooms] = useState<StageListItem[]>([]);
   const [thumbnails, setThumbnails] = useState<Record<string, Slide>>({});
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  // ⭐ 发布到班级相关状态
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const [publishClassroomId, setPublishClassroomId] = useState('');
+  const [publishClassroomName, setPublishClassroomName] = useState('');
   const toolbarRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -701,6 +708,12 @@ function HomePage() {
                     confirmingDelete={pendingDeleteId === classroom.id}
                     onConfirmDelete={() => confirmDelete(classroom.id)}
                     onCancelDelete={() => setPendingDeleteId(null)}
+                    onPublish={(id, name, e) => {
+                      e.stopPropagation();
+                      setPublishClassroomId(id);
+                      setPublishClassroomName(name);
+                      setShowPublishModal(true);
+                    }}
                     onClick={() => {
                       const sessionState = {
                         sessionId: classroom.id,
@@ -725,6 +738,24 @@ function HomePage() {
           )}
         </motion.div>
       )}
+
+      {/* ⭐ 发布到班级弹窗 */}
+      <PublishToClassModal
+        isOpen={showPublishModal}
+        onClose={() => {
+          setShowPublishModal(false);
+          setPublishClassroomId('');
+          setPublishClassroomName('');
+        }}
+        contentType="classroom"
+        contentId={publishClassroomId}
+        contentTitle={publishClassroomName}
+        onPublishSuccess={() => {
+          setShowPublishModal(false);
+          setPublishClassroomId('');
+          setPublishClassroomName('');
+        }}
+      />
     </div>
   );
 }
@@ -1029,6 +1060,7 @@ function ClassroomCard({
   onConfirmDelete,
   onCancelDelete,
   onClick,
+  onPublish,
 }: {
   classroom: StageListItem;
   slide?: Slide;
@@ -1038,6 +1070,7 @@ function ClassroomCard({
   onConfirmDelete: () => void;
   onCancelDelete: () => void;
   onClick: () => void;
+  onPublish?: (id: string, name: string, e: React.MouseEvent) => void;
 }) {
   const { t } = useI18n();
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -1095,6 +1128,22 @@ function ClassroomCard({
               >
                 <Trash2 className="size-3.5" />
               </Button>
+
+              {/* 发布到班级按钮 */}
+              {onPublish && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute top-2 right-11 size-7 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30 hover:bg-morning-orange/80 text-white hover:text-white backdrop-blur-sm rounded-full"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPublish(classroom.id, classroom.name, e);
+                  }}
+                  title="发布到班级"
+                >
+                  <Users className="size-3.5" />
+                </Button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

@@ -79,6 +79,7 @@ export default function PlatformUsersPage() {
     realName: '',
     userType: 'student',
     tenantId: '',
+    organizationId: '',  // ⭐ 新增：组织ID
   });
   const [createError, setCreateError] = useState('');
 
@@ -98,7 +99,34 @@ export default function PlatformUsersPage() {
   const [editError, setEditError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // ⭐ 组织列表（用于 college_admin/major_admin 选择所属组织）
+  const [organizations, setOrganizations] = useState<Array<{ id: string; name: string; type: string }>>([]);
+  const [loadingOrgs, setLoadingOrgs] = useState(false);
+
   const pageSize = 10;
+
+  // ⭐ 当选择租户时，加载该租户下的组织
+  const fetchOrganizations = async (tenantId: string) => {
+    if (!tenantId) {
+      setOrganizations([]);
+      return;
+    }
+    setLoadingOrgs(true);
+    try {
+      const token = localStorage.getItem('accessToken');
+      const res = await fetch(`/api/organizations?tenantId=${tenantId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOrganizations(data.organizations || []);
+      }
+    } catch (err) {
+      console.error('加载组织列表失败:', err);
+    } finally {
+      setLoadingOrgs(false);
+    }
+  };
 
   // 加载租户列表（用于筛选）
   useEffect(() => {
@@ -219,6 +247,7 @@ export default function PlatformUsersPage() {
           realName: newUser.realName || undefined,
           userType: newUser.userType,
           tenantId: newUser.userType === 'platform_admin' ? undefined : newUser.tenantId,
+          organizationId: newUser.organizationId || undefined,
           // 自动根据用户类型推断身份类型
           identityType: USER_TYPE_OPTIONS.find(o => o.value === newUser.userType)?.defaultIdentity || 'staff',
         }),
@@ -239,6 +268,7 @@ export default function PlatformUsersPage() {
         realName: '',
         userType: 'student',
         tenantId: '',
+        organizationId: '',
       });
       setShowCreateModal(false);
 
@@ -630,7 +660,11 @@ export default function PlatformUsersPage() {
                     </label>
                     <select
                       value={newUser.tenantId}
-                      onChange={(e) => setNewUser({ ...newUser, tenantId: e.target.value })}
+                      onChange={(e) => {
+                        const tid = e.target.value;
+                        setNewUser({ ...newUser, tenantId: tid, organizationId: '' });
+                        fetchOrganizations(tid);
+                      }}
                       className="w-full px-4 py-2.5 bg-cream-white border border-warm-wood/10 rounded-xl text-warm-wood focus:ring-2 focus:ring-morning-orange/20 focus:border-morning-orange outline-none transition-all"
                     >
                       <option value="">请选择学校</option>
@@ -638,6 +672,41 @@ export default function PlatformUsersPage() {
                         <option key={t.id} value={t.id}>{t.name}</option>
                       ))}
                     </select>
+                  </div>
+                )}
+
+                {/* 所属组织（college_admin/major_admin/teacher 必选） */}
+                {newUser.userType !== 'platform_admin' && newUser.userType !== 'tenant_admin' && newUser.userType !== 'student' && newUser.tenantId && (
+                  <div>
+                    <label className="block text-sm font-medium text-warm-wood mb-2">
+                      所属组织 <span className="text-coral-red">*</span>
+                    </label>
+                    <select
+                      value={newUser.organizationId}
+                      onChange={(e) => setNewUser({ ...newUser, organizationId: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-cream-white border border-warm-wood/10 rounded-xl text-warm-wood focus:ring-2 focus:ring-morning-orange/20 focus:border-morning-orange outline-none transition-all"
+                      disabled={loadingOrgs}
+                    >
+                      <option value="">{loadingOrgs ? '加载中...' : '请选择组织'}</option>
+                      {/* college_admin 只看学院级，major_admin 看专业级 */}
+                      {organizations
+                        .filter(org => {
+                          if (newUser.userType === 'college_admin') return org.type === 'college';
+                          if (newUser.userType === 'major_admin') return org.type === 'major';
+                          return true; // teacher 看所有
+                        })
+                        .map(org => (
+                          <option key={org.id} value={org.id}>
+                            {org.type === 'college' ? '学院' : org.type === 'major' ? '专业' : org.type} - {org.name}
+                          </option>
+                        ))
+                      }
+                    </select>
+                    <p className="mt-1 text-xs text-warm-wood/50">
+                      {newUser.userType === 'college_admin' && '选择学院后，该管理员将管理此学院'}
+                      {newUser.userType === 'major_admin' && '选择专业后，该负责人将管理此专业'}
+                      {newUser.userType === 'teacher' && '选择教师所属的组织'}
+                    </p>
                   </div>
                 )}
 

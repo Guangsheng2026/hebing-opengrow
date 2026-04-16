@@ -2,25 +2,29 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Users, Check, Loader2, Calendar, BookOpen } from 'lucide-react';
-import { useUser } from '@/lib/textbook/UserContext';
+import { X, Send, Users, Check, Loader2, Calendar, BookOpen, Video } from 'lucide-react';
 
 interface PublishToClassModalProps {
   isOpen: boolean;
   onClose: () => void;
-  textbookId: string;
-  textbookTitle: string;
+  /** 内容类型：textbook 或 classroom */
+  contentType?: 'textbook' | 'classroom';
+  /** 内容ID */
+  contentId: string;
+  /** 内容标题 */
+  contentTitle: string;
+  /** 发布成功回调 */
   onPublishSuccess: () => void;
 }
 
 export function PublishToClassModal({ 
   isOpen, 
   onClose, 
-  textbookId, 
-  textbookTitle,
+  contentType = 'textbook',
+  contentId,
+  contentTitle,
   onPublishSuccess 
 }: PublishToClassModalProps) {
-  const { user } = useUser();
   const [classes, setClasses] = useState<{ id: string; name: string; student_count: number }[]>([]);
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   const [deadline, setDeadline] = useState<string>('');
@@ -77,16 +81,30 @@ export function PublishToClassModal({
     setError(null);
 
     try {
-      const response = await fetch('/api/textbooks/publish-to-class', {
+      // ⭐ 根据 contentType 选择不同的 API
+      const apiEndpoint = contentType === 'classroom'
+        ? '/api/classroom/publish-to-class'
+        : '/api/textbooks/publish-to-class';
+
+      const requestBody = contentType === 'classroom'
+        ? {
+            classroom_id: contentId,
+            class_ids: selectedClasses,
+            deadline: deadline || undefined,
+            is_required: isRequired,
+          }
+        : {
+            textbook_id: contentId,
+            class_ids: selectedClasses,
+            deadline: deadline || undefined,
+            is_required: isRequired,
+          };
+
+      const response = await fetch(apiEndpoint, {
         method: 'POST',
         headers: getAuthHeaders(),
         credentials: 'include',
-        body: JSON.stringify({
-          textbook_id: textbookId,
-          class_ids: selectedClasses,
-          deadline: deadline || undefined,
-          is_required: isRequired,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
@@ -111,6 +129,9 @@ export function PublishToClassModal({
     );
   };
 
+  const typeLabel = contentType === 'classroom' ? '互动课堂' : '教材';
+  const TypeIcon = contentType === 'classroom' ? Video : BookOpen;
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -134,12 +155,17 @@ export function PublishToClassModal({
             {/* Header */}
             <div className="px-6 py-5 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-morning-orange to-morning-orange/80 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-white" />
+                <div className={cn(
+                  "w-10 h-10 rounded-xl flex items-center justify-center",
+                  contentType === 'classroom'
+                    ? "bg-gradient-to-br from-sky-blue to-sky-blue/80"
+                    : "bg-gradient-to-br from-morning-orange to-morning-orange/80"
+                )}>
+                  <TypeIcon className="w-5 h-5 text-white" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-foreground font-serif">发布到班级</h2>
-                  <p className="text-sm text-muted-foreground/60 mt-0.5">{textbookTitle}</p>
+                  <p className="text-sm text-muted-foreground/60 mt-0.5">{contentTitle}</p>
                 </div>
               </div>
               <button
@@ -158,111 +184,115 @@ export function PublishToClassModal({
                   <Users className="w-4 h-4" />
                   选择目标班级
                 </h3>
+
                 {isFetchingClasses ? (
                   <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground/40" />
+                    <span className="ml-2 text-sm text-muted-foreground/60">加载班级列表...</span>
                   </div>
                 ) : classes.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground/60 text-sm">
-                    暂无可选班级，请先创建班级
+                  <div className="text-center py-8">
+                    <Users className="w-10 h-10 text-muted-foreground/20 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground/60">暂无关联班级</p>
+                    <p className="text-xs text-muted-foreground/40 mt-1">请先创建或加入班级</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto">
-                    {classes.map(cls => {
-                      const isSelected = selectedClasses.includes(cls.id);
-                      return (
-                        <button
-                          key={cls.id}
-                          onClick={() => toggleClass(cls.id)}
-                          className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${
-                            isSelected
-                              ? 'border-morning-orange bg-morning-orange/10'
-                              : 'border-border hover:border-morning-orange/50'
-                          }`}
-                        >
-                          <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
-                            isSelected ? 'border-morning-orange bg-morning-orange' : 'border-muted-foreground/30'
-                          }`}>
-                            {isSelected && <Check className="w-3 h-3 text-white" />}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium text-foreground">{cls.name}</div>
-                            <div className="text-xs text-muted-foreground/50">{cls.student_count} 名学生</div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {selectedClasses.length > 0 && (
-                  <div className="mt-2 text-xs text-muted-foreground/60">
-                    已选择 {selectedClasses.length} 个班级
+                  <div className="space-y-2 max-h-[30vh] overflow-y-auto">
+                    {classes.map(cls => (
+                      <button
+                        key={cls.id}
+                        onClick={() => toggleClass(cls.id)}
+                        className={cn(
+                          "w-full flex items-center gap-3 p-3 rounded-xl border transition-all",
+                          selectedClasses.includes(cls.id)
+                            ? "border-morning-orange/40 bg-morning-orange/5"
+                            : "border-border hover:border-morning-orange/20 hover:bg-muted/30"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all",
+                          selectedClasses.includes(cls.id)
+                            ? "border-morning-orange bg-morning-orange"
+                            : "border-muted-foreground/30"
+                        )}>
+                          {selectedClasses.includes(cls.id) && (
+                            <Check className="w-3.5 h-3.5 text-white" />
+                          )}
+                        </div>
+                        <div className="flex-1 text-left">
+                          <p className="text-sm font-medium text-foreground">{cls.name}</p>
+                          <p className="text-xs text-muted-foreground/60">{cls.student_count || 0} 名学生</p>
+                        </div>
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
 
-              {/* 截止日期 */}
-              <div className="mb-6">
-                <label className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  学习截止日期（可选）
-                </label>
-                <input
-                  type="datetime-local"
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-border rounded-xl text-foreground bg-background focus:border-morning-orange focus:ring-2 focus:ring-morning-orange/20 outline-none transition-all"
-                />
-              </div>
-
-              {/* 是否必修 */}
-              <div className="mb-6">
-                <label className="flex items-center gap-3 cursor-pointer">
+              {/* 可选设置 */}
+              <div className="space-y-4">
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium text-foreground mb-2">
+                    <Calendar className="w-4 h-4" />
+                    截止日期（可选）
+                  </label>
                   <input
-                    type="checkbox"
-                    checked={isRequired}
-                    onChange={(e) => setIsRequired(e.target.checked)}
-                    className="w-5 h-5 rounded border-border text-morning-orange focus:ring-morning-orange/20"
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="w-full px-4 py-2 bg-muted/30 border border-border rounded-xl text-foreground focus:ring-2 focus:ring-morning-orange/20 outline-none transition-all"
                   />
-                  <div>
-                    <div className="text-sm font-medium text-foreground">设为必学内容</div>
-                    <div className="text-xs text-muted-foreground/60">学生必须在截止日期前完成学习</div>
-                  </div>
-                </label>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setIsRequired(!isRequired)}
+                    className={cn(
+                      "w-10 h-6 rounded-full transition-all relative",
+                      isRequired ? "bg-morning-orange" : "bg-muted-foreground/20"
+                    )}
+                  >
+                    <div className={cn(
+                      "absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm",
+                      isRequired ? "left-5" : "left-1"
+                    )} />
+                  </button>
+                  <span className="text-sm text-foreground">设为必修</span>
+                </div>
               </div>
 
-              {/* 错误提示 */}
+              {/* Error */}
               {error && (
-                <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-xl text-sm text-destructive">
-                  {error}
+                <div className="mt-4 p-3 bg-coral-red/10 border border-coral-red/20 rounded-xl">
+                  <p className="text-sm text-coral-red">{error}</p>
                 </div>
               )}
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-4 border-t border-border flex items-center justify-end gap-3">
+            <div className="px-6 py-4 border-t border-border flex items-center justify-between">
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                className="px-4 py-2 text-sm text-muted-foreground/60 hover:text-foreground transition-colors"
               >
                 取消
               </button>
               <button
                 onClick={handlePublish}
-                disabled={selectedClasses.length === 0 || isLoading}
-                className="inline-flex items-center gap-2 px-5 py-2 text-sm font-bold text-white bg-gradient-to-r from-morning-orange to-morning-orange/90 rounded-xl hover:shadow-lg hover:shadow-morning-orange/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                disabled={isLoading || selectedClasses.length === 0}
+                className={cn(
+                  "flex items-center gap-2 px-6 py-2.5 rounded-xl text-white text-sm font-medium transition-all",
+                  isLoading || selectedClasses.length === 0
+                    ? "bg-muted-foreground/20 cursor-not-allowed"
+                    : "bg-gradient-to-r from-morning-orange to-morning-orange/80 hover:shadow-lg hover:shadow-morning-orange/20"
+                )}
               >
                 {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    发布中...
-                  </>
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    发布到 {selectedClasses.length} 个班级
-                  </>
+                  <Send className="w-4 h-4" />
                 )}
+                发布到 {selectedClasses.length} 个班级
               </button>
             </div>
           </motion.div>
@@ -270,4 +300,8 @@ export function PublishToClassModal({
       )}
     </AnimatePresence>
   );
+}
+
+function cn(...inputs: (string | undefined | null | false)[]) {
+  return inputs.filter(Boolean).join(' ');
 }

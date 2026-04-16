@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
         avatar: newUser.avatar,
         real_name: newUser.real_name,
         tenant_id: newUser.tenant_id,
-        organization_id: newUser.organization_id,
+        organization_id: newUser.primary_organization_id,
         status: newUser.status,
         roles: ['platform_admin'],
       },

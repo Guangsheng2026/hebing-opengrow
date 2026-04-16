@@ -83,17 +83,10 @@ export class UserService {
       const userId = generateUserId();
       const passwordHash = await hashPassword(data.password);
 
-      // 根据身份类型确定用户类型
-      let userType: string = 'user';
-      if (data.identityType === 'major_admin') {
-        userType = 'major_admin';
-      } else if (data.identityType === 'college_admin') {
-        userType = 'college_admin';
-      } else if (data.identityType === 'teacher') {
-        userType = 'teacher';
-      } else if (data.identityType === 'student') {
-        userType = 'student';
-      }
+      // ⭐ 根据用户类型确定 user_type 字段
+      const userType = data.identityType === 'teacher' ? 'teacher' : 
+                        data.identityType === 'college_admin' ? 'college_admin' :
+                        data.identityType === 'major_admin' ? 'major_admin' : 'student';
 
       const user = {
         id: userId,
@@ -105,7 +98,7 @@ export class UserService {
         real_name: data.realName,
         identity_type: data.identityType,
         identity_number: data.identityNumber,
-        organization_id: data.organizationId,
+        primary_organization_id: data.organizationId,
         user_type: userType,
         status: needAudit ? 'pending' : 'active',
       };
@@ -602,7 +595,7 @@ export class UserService {
         real_name: data.realName || null,
         identity_type: data.identityType || null,
         identity_number: data.identityNumber || null,
-        organization_id: data.organizationId || null,
+        primary_organization_id: data.organizationId || null,
         user_type: data.userType,
         status: 'active', // 管理员创建的用户直接激活
       };
@@ -886,7 +879,7 @@ export class UserService {
       return { valid: false, error: result.error };
     }
 
-    const user = await this.getCurrentUser(result.payload.userId);
+    const user = await this.getCurrentUser(result.payload?.userId || '');
 
     if (!user) {
       return { valid: false, error: '用户不存在' };

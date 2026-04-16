@@ -148,7 +148,7 @@ export const userAccounts = pgTable(
     identity_number: varchar("identity_number", { length: 50 }), // 工号/学号
     
     // 组织关联
-    organization_id: varchar("organization_id", { length: 50 }), // 所属组织（班级/专业）
+    primary_organization_id: varchar("primary_organization_id", { length: 50 }), // 所属组织（班级/专业）
     
     // 用户类型
     user_type: varchar("user_type", { length: 20 }).notNull().default("tenant"), // 'platform_admin' | 'tenant_admin' | 'user'
@@ -188,7 +188,7 @@ export const userAccounts = pgTable(
     uniqueIndex("user_accounts_email_idx").on(table.email),
     uniqueIndex("user_accounts_phone_idx").on(table.phone),
     index("user_accounts_tenant_id_idx").on(table.tenant_id),
-    index("user_accounts_organization_id_idx").on(table.organization_id),
+    index("user_accounts_organization_id_idx").on(table.primary_organization_id),
     index("user_accounts_status_idx").on(table.status),
     index("user_accounts_user_type_idx").on(table.user_type),
   ]
