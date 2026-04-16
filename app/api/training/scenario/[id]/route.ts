@@ -437,8 +437,6 @@ export async function GET(
       // ⭐ 初始化对话列表：支持预设开场对话或自然开场
       dialogues: generateInitialDialogues(config?.characters || [], config),
       createdAt: dbScenario.created_at,
-      // ⭐ PTC 数据：材料分层 + 量化任务 + 评分 + 运行时配置
-      ptcData: config?.ptcData || undefined,
     };
     
     // 创建临时会话ID

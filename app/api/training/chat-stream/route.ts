@@ -253,8 +253,6 @@ export async function POST(request: NextRequest) {
       // ⭐ 新增：在场角色列表（从数据库恢复，或初始化）
       activeCharacterIds: config?.activeCharacterIds,
       presenceHistory: config?.presenceHistory || [],
-      // ⭐⭐ PTC 数据：材料分层 + 量化任务 + 评分 + 运行时配置
-      ptcData: config?.ptcData || undefined,
     };
 
     // ⭐ 初始化在场角色（如果还没有初始化）
