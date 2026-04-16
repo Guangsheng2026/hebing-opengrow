@@ -255,12 +255,23 @@ const useStageStoreBase = create<StageState>()((set, get) => ({
     }
 
     try {
+      // 获取当前用户ID，避免 authorId 被覆盖为 undefined
+      let authorId: string | undefined;
+      try {
+        const userJson = localStorage.getItem('user');
+        if (userJson) {
+          const user = JSON.parse(userJson);
+          authorId = user.id;
+        }
+      } catch { /* ignore */ }
+
       const { saveStageData } = await import('@/lib/utils/stage-storage');
       await saveStageData(stage.id, {
         stage,
         scenes,
         currentSceneId,
         chats,
+        author_id: authorId,
       });
     } catch (error) {
       log.error('Failed to save to storage:', error);
