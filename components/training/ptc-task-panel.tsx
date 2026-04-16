@@ -8,7 +8,6 @@ import {
   Lock,
   Target,
   FileText,
-  MessageSquare,
   TrendingUp,
   AlertCircle,
 } from 'lucide-react';
@@ -20,6 +19,7 @@ import {
  * - 量化进度展示（已获材料/所需材料/当前分数）
  * - 过关条件可视化
  * - 任务间递进关系
+ * - ⭐ 大字号、高对比度，确保可读性
  */
 
 interface PTCTaskPanelProps {
@@ -46,16 +46,16 @@ export function PTCTaskPanel({
   className,
 }: PTCTaskPanelProps) {
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <div className="flex items-center gap-2 px-2">
-        <Target className="w-4 h-4 text-[var(--morning-orange)]" />
-        <h3 className="text-sm font-medium text-[var(--warm-wood)]">任务进度</h3>
-        <span className="text-xs text-[var(--warm-wood)]/60">
-          {currentTaskIndex + 1}/{tasks.length}
+    <div className={cn('flex flex-col gap-3', className)}>
+      <div className="flex items-center gap-2 px-1">
+        <Target className="w-5 h-5 text-[var(--morning-orange)]" />
+        <h3 className="text-base font-semibold text-[var(--warm-wood)]">任务进度</h3>
+        <span className="text-sm text-[var(--warm-wood)]/60">
+          {currentTaskIndex + 1} / {tasks.length}
         </span>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-3">
         {tasks.map((task, idx) => {
           const isCurrent = idx === currentTaskIndex;
           const isLocked = idx > currentTaskIndex;
@@ -124,33 +124,33 @@ function PTCTaskItem({
       onClick={onClick}
       disabled={isLocked}
       className={cn(
-        'w-full text-left rounded-lg border transition-all p-3',
-        isCurrent && 'border-[var(--morning-orange)]/30 bg-[var(--morning-orange)]/5',
-        isCompleted && 'border-[var(--mint-green)]/20 bg-[var(--mint-green)]/5',
-        isLocked && 'border-[var(--warm-wood)]/10 opacity-50 cursor-not-allowed',
-        !isCurrent && !isCompleted && !isLocked && 'border-[var(--warm-wood)]/10 hover:border-[var(--warm-wood)]/20',
+        'w-full text-left rounded-lg border transition-all p-4',
+        isCurrent && 'border-[var(--morning-orange)]/40 bg-[var(--morning-orange)]/8 shadow-sm',
+        isCompleted && 'border-[var(--mint-green)]/30 bg-[var(--mint-green)]/5',
+        isLocked && 'border-[var(--warm-wood)]/10 opacity-40 cursor-not-allowed',
+        !isCurrent && !isCompleted && !isLocked && 'border-[var(--warm-wood)]/15 hover:border-[var(--warm-wood)]/25',
       )}
     >
       {/* 头部：序号 + 标题 + 状态 */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         {/* 状态图标 */}
         {isCompleted ? (
-          <CheckCircle2 className="w-4 h-4 text-[var(--mint-green)] flex-shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-[var(--mint-green)] flex-shrink-0" />
         ) : isLocked ? (
-          <Lock className="w-4 h-4 text-[var(--warm-wood)]/30 flex-shrink-0" />
+          <Lock className="w-5 h-5 text-[var(--warm-wood)]/30 flex-shrink-0" />
         ) : isCurrent ? (
-          <Target className="w-4 h-4 text-[var(--morning-orange)] flex-shrink-0" />
+          <Target className="w-5 h-5 text-[var(--morning-orange)] flex-shrink-0" />
         ) : (
-          <Circle className="w-4 h-4 text-[var(--warm-wood)]/40 flex-shrink-0" />
+          <Circle className="w-5 h-5 text-[var(--warm-wood)]/40 flex-shrink-0" />
         )}
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-[var(--warm-wood)]/60">
+            <span className="text-sm font-medium text-[var(--warm-wood)]/60">
               第{task.sequence}阶段
             </span>
             <span className={cn(
-              'text-sm font-medium truncate',
+              'text-base font-semibold truncate',
               isCurrent ? 'text-[var(--morning-orange)]' : 'text-[var(--warm-wood)]'
             )}>
               {task.title}
@@ -160,7 +160,7 @@ function PTCTaskItem({
 
         {/* 过关分数 */}
         <span className={cn(
-          'text-xs px-1.5 py-0.5 rounded flex-shrink-0',
+          'text-sm px-2 py-0.5 rounded flex-shrink-0 font-medium',
           isCompleted
             ? 'bg-[var(--mint-green)]/10 text-[var(--mint-green)]'
             : 'bg-[var(--warm-wood)]/10 text-[var(--warm-wood)]/60'
@@ -171,20 +171,32 @@ function PTCTaskItem({
 
       {/* 当前任务的详细信息 */}
       {isCurrent && (
-        <div className="mt-2 space-y-2 pl-6">
+        <div className="mt-3 space-y-3 pl-7">
+          {/* 任务描述 */}
+          {task.description && (
+            <p className="text-sm text-[var(--warm-wood)]/80 leading-relaxed">
+              {task.description}
+            </p>
+          )}
+
           {/* 任务目标 */}
-          <p className="text-xs text-[var(--warm-wood)]/70">
-            {task.objective}
-          </p>
+          {task.objective && (
+            <div className="flex items-start gap-1.5">
+              <Target className="w-4 h-4 text-[var(--morning-orange)] mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-[var(--warm-wood)]/80">
+                {task.objective}
+              </p>
+            </div>
+          )}
 
           {/* 材料获取进度 */}
           {requiredMats.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex items-center gap-1 text-xs text-[var(--warm-wood)]/60">
-                <FileText className="w-3 h-3" />
-                <span>所需材料：{acquiredMats.length}/{requiredMats.length}</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-sm text-[var(--warm-wood)]/70">
+                <FileText className="w-4 h-4" />
+                <span>所需材料：{acquiredMats.length} / {requiredMats.length}</span>
               </div>
-              <div className="h-1.5 bg-[var(--warm-wood)]/10 rounded-full overflow-hidden">
+              <div className="h-2 bg-[var(--warm-wood)]/10 rounded-full overflow-hidden">
                 <div
                   className={cn(
                     'h-full rounded-full transition-all',
@@ -200,21 +212,21 @@ function PTCTaskItem({
 
           {/* 过关条件 */}
           {task.passConditions.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex items-center gap-1 text-xs text-[var(--warm-wood)]/60">
-                <TrendingUp className="w-3 h-3" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-sm text-[var(--warm-wood)]/70 font-medium">
+                <TrendingUp className="w-4 h-4" />
                 <span>过关条件</span>
               </div>
               {task.passConditions.map((cond, ci) => (
-                <div key={ci} className="flex items-center gap-1.5 pl-3">
+                <div key={ci} className="flex items-center gap-2 pl-4">
                   {cond.met ? (
-                    <CheckCircle2 className="w-3 h-3 text-[var(--mint-green)]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--mint-green)]" />
                   ) : (
-                    <Circle className="w-3 h-3 text-[var(--warm-wood)]/30" />
+                    <Circle className="w-4 h-4 text-[var(--warm-wood)]/30" />
                   )}
                   <span className={cn(
-                    'text-xs',
-                    cond.met ? 'text-[var(--mint-green)]' : 'text-[var(--warm-wood)]/50'
+                    'text-sm',
+                    cond.met ? 'text-[var(--mint-green)]' : 'text-[var(--warm-wood)]/60'
                   )}>
                     {cond.description}
                   </span>
@@ -224,8 +236,8 @@ function PTCTaskItem({
           )}
 
           {/* 总体进度 */}
-          <div className="flex items-center gap-2">
-            <div className="flex-1 h-2 bg-[var(--warm-wood)]/10 rounded-full overflow-hidden">
+          <div className="flex items-center gap-3 pt-1">
+            <div className="flex-1 h-2.5 bg-[var(--warm-wood)]/10 rounded-full overflow-hidden">
               <div
                 className={cn(
                   'h-full rounded-full transition-all',
@@ -238,7 +250,7 @@ function PTCTaskItem({
                 style={{ width: `${Math.min(100, overallProgress)}%` }}
               />
             </div>
-            <span className="text-xs text-[var(--warm-wood)]/60">
+            <span className="text-sm font-medium text-[var(--warm-wood)]/70 min-w-[36px] text-right">
               {overallProgress}%
             </span>
           </div>

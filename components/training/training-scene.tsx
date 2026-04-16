@@ -57,6 +57,9 @@ interface TrainingSceneProps {
   
   // 样式
   className?: string;
+  
+  // ⭐ 是否隐藏右上角任务面板（PTC场景用浮动面板代替）
+  hideTaskPanel?: boolean;
 }
 
 export function TrainingScene({
@@ -67,6 +70,7 @@ export function TrainingScene({
   choices: externalChoices,
   attemptCount = 0,
   maxAttempts = 15,
+  hideTaskPanel = false,
   onDialogueComplete,
   onAllDialoguesComplete,
   onChoiceSelect,
@@ -449,8 +453,8 @@ export function TrainingScene({
         className="absolute bottom-0 left-0 right-0 z-50"
       />
       
-      {/* 任务面板 */}
-      {isTrainingStarted && (
+      {/* 任务面板（PTC场景使用浮动面板，隐藏此面板避免重复） */}
+      {isTrainingStarted && !hideTaskPanel && (
         <TaskPanel
           task={currentTask!}
           taskIndex={scenario.currentTaskIndex}

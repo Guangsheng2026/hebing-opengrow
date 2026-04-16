@@ -529,6 +529,20 @@ export async function POST(request: NextRequest) {
       // ⭐ 构建角色关系（基于 RGC 和 factList）
       const characterRelations = buildCharacterRelations(scenario, rgcConfig, factList);
       
+      // ⭐⭐ 构建 PTC 材料交付规则文本（PTC 场景专用）
+      let ptcMaterialDeliveryText: string | undefined;
+      const ptcDataForPrompt = (scenario as any)?.ptcData;
+      if (ptcDataForPrompt?.runtimeConfig?.npcDialogueConfigs) {
+        const npcConfig = ptcDataForPrompt.runtimeConfig.npcDialogueConfigs
+          .find((c: any) => c.npcId === character.id || c.npcName === character.name);
+        if (npcConfig?.materialDeliveryDialogues && Object.keys(npcConfig.materialDeliveryDialogues).length > 0) {
+          const deliveryLines = Object.entries(npcConfig.materialDeliveryDialogues)
+            .map(([matId, dialogue]: [string, any]) => `- 材料ID: ${matId}，交付台词："${dialogue}"`)
+            .join('\n');
+          ptcMaterialDeliveryText = `## 材料交付规则（⚠️ 必须严格遵守）\n你持有以下关键材料，当学生满足条件时你才会交付：\n\n${deliveryLines}\n\n### 交付规则注意：\n1. 不要主动提及你持有材料，除非学生提出相关问题\n2. 学生必须满足交付条件才能获得材料\n3. 交付时用自然对话方式，不要像机器人一样直接"给你"\n4. 如果学生态度不好或越权要求，你可以拒绝交付\n5. 绝对不要催促学生去查看材料或工具`;
+        }
+      }
+      
       npcPrompt = buildNPCPrompt({
         character: character,
         scenario: scenario,
@@ -543,6 +557,8 @@ export async function POST(request: NextRequest) {
         factList: factList || undefined,
         // ⭐ 角色关系
         characterRelations: characterRelations,
+        // ⭐ PTC 材料交付规则
+        ptcMaterialDeliveryText,
       });
 
       log.info('[Step 3] NPC提示词生成完成', { 

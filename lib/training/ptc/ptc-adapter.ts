@@ -203,7 +203,7 @@ function adaptPTCToWorldbook(
       knownFacts: char.exclusiveKnowledge,
       unknownFacts: char.unknownTopics,
       expertise: [char.roleType],
-      shareableInfo: char.heldMaterials.map(mId => `持有材料: ${mId}`),
+      shareableInfo: [],  // ⭐ 不再将"持有材料"放入可分享信息，避免NPC主动提及材料
       secretInfo: [],
     },
     dialogueStyle: char.speakingStyle,

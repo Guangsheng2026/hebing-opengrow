@@ -1868,6 +1868,7 @@ export default function TrainingPage() {
             choices={currentChoices}
             attemptCount={attemptCount}
             maxAttempts={maxAttempts}
+            hideTaskPanel={isPtcScenario}
             onDialogueComplete={handleDialogueComplete}
             onAllDialoguesComplete={handleAllDialoguesComplete}
             onChoiceSelect={handleChoiceSelect}

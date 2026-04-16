@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import type { PTC_ValidatedScene, PTC_RuntimeConfig } from '@/lib/training/ptc/ptc-types';
+import type { PTC_ValidatedScene, PTC_RuntimeConfig, PTC_MaterialDef } from '@/lib/training/ptc/ptc-types';
 import { PTCMaterialsContainer } from '@/components/training/ptc-materials-container';
 import { PTCTaskPanel } from '@/components/training/ptc-task-panel';
 import { PTCScoringDisplay } from '@/components/training/ptc-scoring-display';
@@ -15,6 +15,10 @@ import {
   ZoomOut,
   Maximize2,
   Minimize2,
+  ArrowLeft,
+  FileText,
+  Lock,
+  User,
 } from 'lucide-react';
 
 type PanelTab = 'materials' | 'tasks' | 'scoring';
@@ -56,6 +60,8 @@ export function PTCFloatingPanel({
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
   // 是否全屏
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // ⭐ 当前查看的材料ID（点击材料后显示内容）
+  const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(null);
 
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -63,10 +69,12 @@ export function PTCFloatingPanel({
 
   const handleTabClick = useCallback((tab: PanelTab) => {
     setActiveTab(prev => (prev === tab ? null : tab));
+    setSelectedMaterialId(null);  // ⭐ 切换tab时清空材料选择
   }, []);
 
   const handleClose = useCallback(() => {
     setActiveTab(null);
+    setSelectedMaterialId(null);
   }, []);
 
   const handleZoomIn = useCallback(() => {
@@ -286,15 +294,32 @@ export function PTCFloatingPanel({
               {/* 内容区域 */}
               <div className="flex-1 overflow-y-auto p-4">
                 {activeTab === 'materials' && (
-                  <PTCMaterialsContainer
-                    materials={ptcScene.materials}
-                    unlockRules={ptcRuntime?.materialUnlockRules}
-                    acquiredMaterialIds={new Set(unlockedMaterialIds)}
-                    npcNameMap={Object.fromEntries(
-                      ptcScene.characters.map(c => [c.id, c.name])
-                    )}
-                    onMaterialClick={onMaterialClick}
-                  />
+                  selectedMaterialId ? (
+                    // ⭐ 材料内容查看器
+                    <MaterialContentViewer
+                      material={ptcScene.materials.find(m => m.id === selectedMaterialId)}
+                      isUnlocked={unlockedMaterialIds.includes(selectedMaterialId)}
+                      npcNameMap={Object.fromEntries(
+                        ptcScene.characters.map(c => [c.id, c.name])
+                      )}
+                      onBack={() => setSelectedMaterialId(null)}
+                    />
+                  ) : (
+                    <PTCMaterialsContainer
+                      materials={ptcScene.materials}
+                      unlockRules={ptcRuntime?.materialUnlockRules}
+                      acquiredMaterialIds={new Set(unlockedMaterialIds)}
+                      npcNameMap={Object.fromEntries(
+                        ptcScene.characters.map(c => [c.id, c.name])
+                      )}
+                      onMaterialClick={(materialId: string) => {
+                        // 先在面板内展示内容
+                        setSelectedMaterialId(materialId);
+                        // 同时通知父组件
+                        onMaterialClick(materialId);
+                      }}
+                    />
+                  )
                 )}
 
                 {activeTab === 'tasks' && ptcRuntime && (
@@ -320,4 +345,144 @@ export function PTCFloatingPanel({
       )}
     </>
   );
+}
+
+// ============================================
+// 材料内容查看器
+// ============================================
+
+interface MaterialContentViewerProps {
+  material: PTC_MaterialDef | undefined;
+  isUnlocked: boolean;
+  npcNameMap: Record<string, string>;
+  onBack: () => void;
+}
+
+function MaterialContentViewer({
+  material,
+  isUnlocked,
+  npcNameMap,
+  onBack,
+}: MaterialContentViewerProps) {
+  if (!material) {
+    return (
+      <div className="text-center py-8 text-[var(--warm-wood)]/60">
+        <p>材料不存在</p>
+        <button
+          onClick={onBack}
+          className="mt-2 text-sm text-[var(--morning-orange)] hover:underline"
+        >
+          返回列表
+        </button>
+      </div>
+    );
+  }
+
+  const npcName = material.heldByNPC ? npcNameMap[material.heldByNPC] || material.heldByNPC : null;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* 顶部：返回按钮 + 材料标题 */}
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1 text-sm text-[var(--morning-orange)] hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          返回列表
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <FileText className="w-5 h-5 text-[var(--morning-orange)]" />
+        <h3 className="text-base font-medium text-[var(--warm-wood)]">{material.title}</h3>
+        <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--morning-orange)]/10 text-[var(--morning-orange)]">
+          {material.type}
+        </span>
+        {material.layer === 'basic' && (
+          <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--mint-green)]/10 text-[var(--mint-green)]">
+            基础
+          </span>
+        )}
+        {material.layer === 'key' && (
+          <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--warm-wood)]/10 text-[var(--warm-wood)]/60">
+            关键
+          </span>
+        )}
+      </div>
+
+      {/* 持有者信息 */}
+      {npcName && (
+        <div className="flex items-center gap-1.5 text-xs text-[var(--warm-wood)]/60">
+          <User className="w-3.5 h-3.5" />
+          <span>持有者：{npcName}</span>
+        </div>
+      )}
+
+      {/* 获取条件（未解锁时显示） */}
+      {!isUnlocked && (
+        <div className="rounded-lg border border-[var(--coral-red)]/20 bg-[var(--coral-red)]/5 p-3">
+          <div className="flex items-center gap-1.5 text-sm text-[var(--coral-red)]">
+            <Lock className="w-4 h-4" />
+            <span className="font-medium">材料未获取</span>
+          </div>
+          {material.acquireHint && (
+            <p className="mt-1 text-xs text-[var(--warm-wood)]/70">
+              提示：{material.acquireHint}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* 材料正文内容 */}
+      {isUnlocked ? (
+        <div className="rounded-lg border border-[var(--warm-wood)]/10 bg-[var(--cream-white)]/80 p-4">
+          <div
+            className="prose prose-sm max-w-none text-[var(--warm-wood)]"
+            dangerouslySetInnerHTML={{
+              __html: renderMarkdown(material.content || '（材料内容为空）'),
+            }}
+          />
+        </div>
+      ) : (
+        <div className="rounded-lg border border-[var(--warm-wood)]/5 bg-[var(--cream-white)]/30 p-4 blur-sm select-none">
+          <p className="text-sm text-[var(--warm-wood)]/30">
+            需要先获取材料才能查看内容
+          </p>
+        </div>
+      )}
+
+      {/* 关键要点 */}
+      {isUnlocked && material.keyPoints && material.keyPoints.length > 0 && (
+        <div className="rounded-lg border border-[var(--mint-green)]/20 bg-[var(--mint-green)]/5 p-3">
+          <p className="text-xs font-medium text-[var(--mint-green)] mb-1">关键要点</p>
+          <ul className="space-y-0.5">
+            {material.keyPoints.map((point, i) => (
+              <li key={i} className="text-xs text-[var(--warm-wood)]/70 flex items-start gap-1">
+                <span className="text-[var(--mint-green)] mt-0.5">•</span>
+                {point}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 简易 Markdown 渲染（将 #/##/###/**/- 等转为 HTML）
+function renderMarkdown(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/^### (.+)$/gm, '<h3 class="text-sm font-semibold mt-3 mb-1">$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2 class="text-base font-semibold mt-4 mb-1">$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1 class="text-lg font-bold mt-4 mb-2">$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^- (.+)$/gm, '<li class="ml-4 list-disc">$1</li>')
+    .replace(/^> (.+)$/gm, '<blockquote class="border-l-2 pl-2 text-sm opacity-70">$1</blockquote>')
+    .replace(/\n\n/g, '<br/><br/>')
+    .replace(/\n/g, '<br/>');
 }

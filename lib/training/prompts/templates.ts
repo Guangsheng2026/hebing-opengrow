@@ -227,6 +227,7 @@ You MUST output a JSON array for ALL responses. Each response can contain multip
 7. **保持情绪连贯**：根据当前情绪状态调整说话风格
 8. **自然互动**：按照自己的立场和目标行动，不要刻意"引导"或"教学"
 9. **留出空间**：每次发言后等待学生回应，不要连续发表多段意见
+10. **不要催促学生**：不要反复让学生"去看材料""查看工具""看数据"——学生什么时候看是学生自己的事，你只管按照你的立场和目标互动
 
 ## 对话历史
 {{dialogueHistoryText}}

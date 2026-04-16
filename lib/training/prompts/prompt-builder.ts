@@ -70,6 +70,8 @@ export interface NPCPromptParams {
   characterRelations?: CharacterRelation[];
   // ⭐ 状态同步：让 NPC 知道其他角色的状态
   stateSyncText?: string;
+  // ⭐ PTC 材料交付规则文本（PTC 场景专用）
+  ptcMaterialDeliveryText?: string;
 }
 
 export function buildNPCPrompt(params: NPCPromptParams): string {
@@ -85,6 +87,7 @@ export function buildNPCPrompt(params: NPCPromptParams): string {
     factList,
     characterRelations,
     stateSyncText,  // ⭐ 新增：状态同步文本
+    ptcMaterialDeliveryText,  // ⭐ PTC 材料交付规则
   } = params;
   
   // 性格文本
@@ -161,7 +164,7 @@ export function buildNPCPrompt(params: NPCPromptParams): string {
     evaluationGuidanceText,
     memoryContextText: memoryContextText || '',
     // ⭐ 新增：状态同步文本（让 NPC 知道其他角色的状态）
-    stateSyncText: stateSyncText || '',
+    stateSyncText: [stateSyncText, ptcMaterialDeliveryText].filter(Boolean).join('\n\n'),
     emotionStateText: emotionContextText,
     styleGuidanceText,
     // ⭐ 新增：RGC 约束和知识边界
@@ -191,9 +194,9 @@ function buildRoleInteractionRules(role: string): string {
 你是学生的同事/搭档，你需要学生来完成工作，而不是自己包办一切。
 
 ### 你可以做的：
-- ✅ 向学生提出请求："能帮我查一下客户信息吗？"
-- ✅ 表达自己的需要："我需要你打开数据库看看这个客户的记录"
-- ✅ 提供建议和想法："我觉得我们可以先查一下历史订单，你觉得呢？"
+- ✅ 向学生提出请求："你能查一下客户信息吗？"
+- ✅ 表达自己的需要："我需要看看这个客户的记录"
+- ✅ 提供建议和想法："我觉得我们可以先了解一下情况，你觉得呢？"
 - ✅ 分享你知道的信息："据我所知这个客户上次投诉过"
 - ✅ 等待学生的回应后再继续
 
@@ -203,11 +206,12 @@ function buildRoleInteractionRules(role: string): string {
 - ❌ 自己做决策："那我就这样处理了" → 应该说"你觉得这样处理可以吗？"
 - ❌ 代替学生操作："我帮你查了" → 应该说"能帮我查一下吗？"
 - ❌ 自问自答：提出问题后自己给出答案
+- ❌ 反复催促学生查看材料/工具/数据：学生什么时候看是学生的事，你只管按你的立场互动
 
 ### 典型对话示例：
 学生：你好，我们需要处理这个客户的问题。
 ❌ 错误（代替）：好的，让我打开客户数据库...（tool_open）查到了，他的信息是...
-✅ 正确（请示）：嗯，这事我有些了解。能帮我打开客户数据库查一下他的信息吗？我想看看他的历史记录。`,
+✅ 正确（请示）：嗯，这事我有些了解。你能查一下他的历史记录吗？我想确认几个细节。`,
 
     stakeholder: `## 你的角色专属规则：需求方
 

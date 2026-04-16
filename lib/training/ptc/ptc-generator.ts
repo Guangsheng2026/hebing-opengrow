@@ -273,7 +273,8 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
   "tasks": [{"title":"任务标题","description":"任务描述(≤80字，具体说明学生该做什么)","type":"discussion/choice/input/operation/analysis","objective":"目标","keyPoints":["要点"],"sequence":1,"requiredMaterials":["material-basic-1"],"passScore":60,"passConditions":[{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],"successConditions":["成功条件"],"failureConditions":["失败条件"],"scoringDimensions":[{"name":"专业知识","maxScore":40,"weight":0.4},{"name":"沟通能力","maxScore":30,"weight":0.3},{"name":"问题解决","maxScore":30,"weight":0.3}],"assessesCapabilities":[{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]}]
 }
 
-注意：不要输出scoring和imagePrompts！gender和initialExpression必填！`;
+注意：不要输出scoring和imagePrompts！gender和initialExpression必填！
+passConditions中dialogue_count的target最大为5（不要设60轮！），task_scored的target是分数不是轮数！`;
 
     // 调用阶段1
     let skeletonResult;
