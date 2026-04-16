@@ -1073,6 +1073,54 @@ export async function POST(request: NextRequest) {
           ];
 
           // ========================================
+          // ⭐ Step 4.5: PTC 材料解锁检测
+          //
+          // 如果场景有 PTC 数据，检查学生发言是否触发了材料解锁
+          // ========================================
+          const ptcData = (scenario as any)?.ptcData;
+          if (ptcData?.runtimeConfig?.materialUnlockRules) {
+            try {
+              const { checkMaterialUnlock } = await import('@/lib/training/ptc/ptc-material-unlock');
+              const unlockResult = checkMaterialUnlock(
+                message,
+                ptcData.runtimeConfig.materialUnlockRules,
+                ptcData.validatedScene,
+              );
+
+              if (unlockResult.unlockedMaterials.length > 0) {
+                log.info('[PTC 材料解锁] 检测到材料解锁', {
+                  materials: unlockResult.unlockedMaterials.map(m => m.id),
+                });
+
+                // 通过 SSE 发送材料解锁事件
+                for (const mat of unlockResult.unlockedMaterials) {
+                  controller.enqueue(
+                    encoder.encode(`data: ${JSON.stringify({
+                      type: 'material_unlocked',
+                      material: {
+                        id: mat.id,
+                        title: mat.title,
+                        type: mat.type,
+                        content: mat.content,
+                        keyPoints: mat.keyPoints,
+                        layer: mat.layer,
+                        deliveredAtStart: mat.deliveredAtStart,
+                        heldByNPC: mat.heldByNPC,
+                        acquireCondition: mat.acquireCondition,
+                      },
+                      npcDelivery: unlockResult.npcDeliveryDialogue,
+                    })}\n\n`)
+                  );
+                }
+              }
+            } catch (unlockErr) {
+              log.warn('[PTC 材料解锁] 检测失败', {
+                error: unlockErr instanceof Error ? unlockErr.message : String(unlockErr),
+              });
+            }
+          }
+
+          // ========================================
           // Step 5: 静默评估 + 任务完成判定
           //
           // 设计原则：沉浸式实训不因评分打断体验

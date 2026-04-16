@@ -110,13 +110,8 @@ export {
   type TaskGenerationConfig,
 } from './task-generator';
 
-// RGC 场景生成器（入口）
-export {
-  rgcScenarioGenerator,
-  generateRGCScenario,
-  type RGCScenarioGenerateRequest,
-  type RGCScenarioGenerateResult,
-} from './rgc-scenario-generator';
+// RGC 场景生成器（已废弃，使用 PTC-Agent 替代）
+// export { ... } from './rgc-scenario-generator';
 
 // 简化版场景生成器（1 次 LLM + 规则引擎兜底，推荐使用）
 export {
@@ -132,4 +127,36 @@ export {
   transformRGCScenario,
   type CharacterTransformConfig,
 } from './character-transformer';
+
+// PTC-Agent 智能体（五层闭环实训生成）
+export {
+  generatePTCScene,
+  validatePTCScene,
+  adaptPTCToRuntime,
+  adaptPTCToLegacy,
+  adaptLegacyToPTCDemand,
+} from './ptc';
+
+export type {
+  PTC_DemandInput,
+  PTC_DemandOutput,
+  PTC_RawScene,
+  PTC_MaterialDef,
+  PTC_CharacterDef,
+  PTC_TaskDef,
+  PTC_ImagePrompts,
+  PTC_ScoringDef,
+  PTC_PassCondition,
+  PTC_ValidatedScene,
+  PTC_ValidationResult,
+  PTC_ValidationError,
+  PTC_RuntimeConfig,
+  PTC_UnlockRule,
+  PTC_ProgressMonitor,
+  PTC_ScoringEngine,
+  PTC_NPCDialogueConfig,
+  PTC_TrainingPackage,
+  PTC_GenerateRequest,
+  PTC_GenerateResponse,
+} from './ptc';
 

@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { HeaderUtils } from 'coze-coding-dev-sdk';
 import { createAIDialogueService } from '@/lib/training/ai-dialogue-service';
-import { generateMockScenario } from '@/lib/training/mock-data';
+import { getSupabaseClient } from '@/storage/database';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,20 +23,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // MVP 阶段：使用模拟场景
-    const scenario = generateMockScenario();
-    const task = scenario.tasks.find(t => t.id === taskId) || scenario.tasks[0];
+    // 从数据库获取场景，如果没有则返回错误
+    const client = getSupabaseClient();
+    const { data: scenarioData } = await client
+      .from('training_scenarios')
+      .select('config')
+      .eq('id', sessionId)
+      .single();
+
+    if (!scenarioData?.config) {
+      return NextResponse.json(
+        { error: '场景不存在' },
+        { status: 404 }
+      );
+    }
+    const scenario = scenarioData.config;
+    const task = scenario.tasks?.find((t: any) => t.id === taskId) || scenario.tasks?.[0];
     const customHeaders = HeaderUtils.extractForwardHeaders(request.headers);
     const dialogueService = createAIDialogueService(customHeaders);
 
     // 获取学生选择的内容
-    const choiceText = scenario.tasks[0]?.config?.type === 'choice'
-      ? (scenario.tasks[0].config as any).options?.find((o: any) => o.id === choiceId)?.text
+    const choiceText = task?.config?.type === 'choice'
+      ? (task.config as any).options?.find((o: any) => o.id === choiceId)?.text
       : choiceId;
 
     // 选择一个合适的角色回复
-    // 优先选择评审专家
-    const character = scenario.characters.find(c => c.role === 'evaluator') || scenario.characters[0];
+    const character = scenario.characters?.find((c: any) => c.role === 'evaluator') || scenario.characters?.[0];
 
     // 生成 AI 响应
     const response = await dialogueService.generateResponse(

@@ -17,18 +17,10 @@ export type {
   VariableResolutionContext,
 } from './variables';
 
-// 领域知识
-export {
-  getDomainKnowledge,
-  getAllDomains,
-  getKnowledgePoints,
-  getSkillPoints,
-  getCommonNPCRoles,
-  getCommonTasks,
-  getEvaluationDimensions,
-} from './domains';
+// 领域知识（已迁移到 demand-analyzer）
+// export { getDomainKnowledge, ... } from './domains';
 
-export type { DomainKnowledge } from './domains';
+// export type { DomainKnowledge } from './domains';
 
 // 场景模板
 export {
@@ -46,15 +38,6 @@ export {
 
 export type { PropComponentTemplate } from './prop-components';
 
-// 创作工作流
-export {
-  createCreationWorkflow,
-  TrainingCreationWorkflow,
-} from './creation-workflow-v2';
-
-export type {
-  CreationRequest,
-  CreationProgress,
-  CreationResult,
-  ProgressCallback,
-} from './creation-workflow-v2';
+// 创作工作流（已废弃，使用 PTC-Agent 替代）
+// export { createCreationWorkflow, TrainingCreationWorkflow } from './creation-workflow-v2';
+// export type { CreationRequest, CreationProgress, CreationResult, ProgressCallback } from './creation-workflow-v2';

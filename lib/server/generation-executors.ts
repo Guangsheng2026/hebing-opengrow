@@ -16,6 +16,7 @@ import {
 import { executeTrainingScenarioResumeJob } from './training-scenario-resume-executor';
 import { executeTrainingScenarioPropResumeJob } from './training-scenario-prop-resume-executor';
 import { executeTrainingScenarioJob } from './training-scenario-job-runner';
+import { executePTCTrainingJob } from './ptc-job-runner';
 import type { GenerationJob, JobProgress, JobResult } from './generation-job-types';
 import { GenerationErrorCode } from './generation-job-types';
 import { getSupabaseAdmin } from '@/storage/database';
@@ -795,6 +796,7 @@ export function initializeExecutors() {
   registerExecutor('chapter_exercises', executeChapterExercises);
   registerExecutor('chapter_graphs', executeChapterGraphs);
   registerExecutor('training_scenario', executeTrainingScenarioJob);
+  registerExecutor('training_scenario_ptc', executePTCTrainingJob);
   registerExecutor('training_scenario_resume', executeTrainingScenarioResumeJob);
   registerExecutor('training_scenario_prop_resume', executeTrainingScenarioPropResumeJob);
 

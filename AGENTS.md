@@ -182,7 +182,15 @@ import { RoleGuard, PlatformAdminGuard, TeacherGuard } from '@/components/auth/r
 │   ├── training-to-scene.ts      # 实训数据到 Scene 转换
 │   ├── training-scene-enhancer.ts # 场景增强服务
 │   ├── scene-background-service.ts # 场景背景图生成
-│   └── whiteboard-content-service.ts # 白板内容生成
+│   ├── whiteboard-content-service.ts # 白板内容生成
+│   └── ptc/                      # PTC-Agent 五层闭环实训生成
+│       ├── ptc-types.ts          # 类型定义
+│       ├── ptc-generator.ts      # 全域生成层
+│       ├── ptc-validator.ts      # 实训校验层
+│       ├── ptc-runtime-adapter.ts # 运行适配层
+│       ├── ptc-adapter.ts        # PTC ↔ 旧类型转换
+│       ├── ptc-material-unlock.ts # 材料解锁检测
+│       └── index.ts              # 统一导出
 └── docs/
     └── training-immersive-design.md # 实训沉浸式设计文档
 ```
@@ -267,6 +275,7 @@ pnpm build
 8. **多租户系统**: 租户隔离、组织架构、角色权限、用户审核
 9. **作业考试**: 创建作业/考试、在线答题、自动评分、人工评分
 10. **班级管理**: 多教师协作、学生管理、公告发布、内容管理、数据分析
+11. **PTC-Agent**: 教师一句话→全自动生成可运行实训场景（五层闭环：需求解析→全域生成→实训校验→运行适配→持久化输出）
 
 ## 班级管理系统 API
 
@@ -1970,6 +1979,90 @@ interface RGCScenarioGenerateResult {
 | 项目管理能力 | 12% | 规划类任务 |
 | 沟通表达能力 | 8% | 沟通类任务 |
 | 问题解决能力 | 5% | 分析类任务 |
+
+---
+
+## PTC-Agent 实训场景生成智能体（v5.0）
+
+### 设计理念
+
+**专用任务型智能体：教师一句话 → 全自动生成可运行实训场景**
+
+PTC-Agent (Practical Training Creator Agent) 是实训系统的核心生成引擎，遵循五层闭环架构，不限任何实训领域。
+
+### 五层闭环架构
+
+```
+教师输入 → ① 需求解析层 → ② 全域生成层 → ③ 实训校验层 → ④ 运行适配层 → ⑤ 持久化输出层 → 可运行实训场景
+```
+
+| 层 | 模块 | 核心职责 |
+|----|------|---------|
+| ① 需求解析 | `demand-analyzer` | 规则引擎解析 R/G/C + 意图推断 |
+| ② 全域生成 | `ptc-generator` | AI 生成完整场景 + 规则引擎兜底 |
+| ③ 实训校验 | `ptc-validator` | 6 大硬规则 + 自动修正（最多2轮） |
+| ④ 运行适配 | `ptc-runtime-adapter` | 材料解锁规则 + 任务监听 + 判分引擎 |
+| ⑤ 持久化输出 | `ptc-job-runner` | 半同步图片 + Supabase 存储 |
+
+### 核心特性
+
+1. **材料分层**：basic（开场自动发放）+ key（NPC 持有，需获取话术/条件解锁）
+2. **三图强制**：封面、场地、NPC 立绘缺一不可，半同步生成策略
+3. **量化过关**：任务必关联材料 + 过关分数 + 量化判定条件，系统可自动判分
+4. **校验6大硬规则**：基础材料开场发放、关键材料绑定 NPC、材料有获取条件、任务关联材料、过关规则量化、三图提示词齐全
+5. **规则引擎兜底**：LLM 失败时自动回退到 demand-analyzer 规则解析
+
+### 核心文件
+
+```
+lib/training/ptc/                  # PTC 独立目录（不碰旧代码）
+├── ptc-types.ts                   # 五层严格分层类型定义
+├── ptc-generator.ts               # 全域生成层（AI + 规则引擎兜底）
+├── ptc-validator.ts               # 实训校验层（6大硬规则 + 自动修正）
+├── ptc-runtime-adapter.ts         # 运行适配层（材料解锁 + 任务监听 + 判分）
+├── ptc-adapter.ts                 # PTC ↔ 旧类型双向转换器
+├── ptc-material-unlock.ts         # 材料解锁检测（NPC 对话关键词 → 解锁事件）
+└── index.ts                       # 统一导出
+
+lib/server/
+├── ptc-job-runner.ts              # PTC 专用 job-runner（五层编排）
+└── generation-job-types.ts        # 已添加 training_scenario_ptc 类型
+
+app/api/training/ptc/
+└── route.ts                       # PTC API 端点（POST 创建任务）
+
+components/training/
+├── ptc-materials-container.tsx    # 材料分层展示（基础材料 + 关键材料区）
+├── ptc-task-panel.tsx             # 量化任务面板（材料进度 + 分数 + 过关条件）
+└── ptc-scoring-display.tsx        # 评分展示（各维度 + 总分 + 等级）
+```
+
+### API 端点
+
+- `POST /api/training/ptc`: 创建 PTC 生成任务（教师一句话输入）
+
+### 请求示例
+
+```json
+{
+  "userInput": "模拟一个销售员向客户推销产品的场景",
+  "userRole": "销售员",
+  "majorTag": "市场营销",
+  "taskCount": 4
+}
+```
+
+### 运行时材料解锁
+
+NPC 对话中检测关键词 → 触发 `material_unlocked` SSE 事件 → 前端实时更新材料状态：
+
+```
+[NPC 对话] → ptc-material-unlock 检测获取话术 → SSE: { type: "material_unlocked", material } → 前端更新 UI
+```
+
+### 教师创建页
+
+`/teacher/training/create` 页面已添加 PTC 模式切换开关，PTC 模式下调用 `/api/training/ptc` 而非旧版 `/api/training/jobs`。
 
 ---
 

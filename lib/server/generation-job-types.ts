@@ -24,6 +24,7 @@ export type GenerationJobType =
   
   // 实训场景级别（严格按照 OpenMAIC 机制）
   | 'training_scenario'              // 实训场景完整生成（规划 + 生成）
+  | 'training_scenario_ptc'          // PTC-Agent 实训场景生成（五层闭环）
   | 'training_scenario_planning'     // 实训场景规划阶段
   | 'training_scenario_generation'   // 实训场景生成阶段
   | 'training_scenario_resume'       // 实训场景后台续生成（工具生成失败后）
@@ -248,6 +249,7 @@ export const JOB_CONFIG: Record<GenerationJobType, {
   
   // 实训场景级别 - 高优先级（严格按照 OpenMAIC 机制）
   training_scenario: { maxRetries: 2, timeoutMs: 30 * 60 * 1000, priority: 10 },
+  training_scenario_ptc: { maxRetries: 2, timeoutMs: 30 * 60 * 1000, priority: 10 }, // PTC-Agent 五层闭环
   training_scenario_planning: { maxRetries: 3, timeoutMs: 5 * 60 * 1000, priority: 9 },
   training_scenario_generation: { maxRetries: 2, timeoutMs: 25 * 60 * 1000, priority: 8 },
   training_scenario_resume: { maxRetries: 3, timeoutMs: 10 * 60 * 1000, priority: 7 }, // 后台续生成
@@ -282,6 +284,7 @@ export const ENTITY_STATUS_FIELD: Record<string, Record<GenerationJobType, strin
     resource_video: 'content_status',
     // 实训场景（严格按照 OpenMAIC 机制）
     training_scenario: 'status',
+    training_scenario_ptc: 'status',
     training_scenario_planning: 'status',
     training_scenario_generation: 'status',
     training_scenario_resume: 'status',
@@ -307,6 +310,7 @@ export const ENTITY_STATUS_FIELD: Record<string, Record<GenerationJobType, strin
     resource_video: 'generation_status',
     // 实训场景
     training_scenario: 'status',
+    training_scenario_ptc: 'status',
     training_scenario_planning: 'status',
     training_scenario_generation: 'status',
     training_scenario_resume: 'status',
@@ -332,6 +336,7 @@ export const ENTITY_STATUS_FIELD: Record<string, Record<GenerationJobType, strin
     resource_video: 'status',
     // 实训场景（严格按照 OpenMAIC 机制）
     training_scenario: 'status',
+    training_scenario_ptc: 'status',
     training_scenario_planning: 'status',
     training_scenario_generation: 'status',
     training_scenario_resume: 'status',

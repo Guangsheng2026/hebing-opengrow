@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/hooks/use-auth';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import { 
   TrainingScenario, 
+  TrainingTool,
   DialogueMessage, 
   DialogueState,
   ChoiceOption 
@@ -1300,6 +1301,45 @@ export default function TrainingPage() {
                 // ⭐ 角色动作：旁白描述的角色状态变化
                 console.log('[角色动作]', data.actions);
                 // 可以在 UI 上显示角色的动作/表情变化
+              } else if (data.type === 'material_unlocked') {
+                // ⭐ PTC 材料解锁事件
+                console.log('[PTC 材料解锁]', data.material?.title);
+
+                // 添加材料解锁通知消息
+                const unlockDialogue: DialogueMessage = {
+                  id: `material-unlock-${Date.now()}`,
+                  speakerId: 'system',
+                  speakerName: '系统提示',
+                  content: `🔓 获得关键材料：${data.material?.title || '未知材料'}${data.npcDelivery ? '\n' + data.npcDelivery : ''}`,
+                  type: 'system' as any,
+                  timestamp: new Date().toISOString(),
+                };
+                setDialogues(prev => [...prev, unlockDialogue]);
+
+                // 更新场景的工具/材料状态
+                setScenario(prev => {
+                  if (!prev) return prev;
+                  const updatedTools: TrainingTool[] = (prev.tools || []).map(tool => {
+                    if (tool.id === data.material?.id) {
+                      return { ...tool, status: 'available' };
+                    }
+                    return tool;
+                  });
+                  // 如果工具列表中没有该材料，添加它
+                  if (!updatedTools.find(t => t.id === data.material?.id) && data.material) {
+                    updatedTools.push({
+                      id: data.material.id,
+                      capability: 'reference',
+                      title: data.material.title,
+                      description: `${data.material.type} - ${(data.material.keyPoints || []).slice(0, 2).join('、')}`,
+                      triggerCondition: { taskPhase: 0, triggerType: 'on_event', eventDescription: '通过NPC对话获取' },
+                      content: { type: 'html', html: data.material.content },
+                      status: 'available',
+                      icon: 'file',
+                    } as TrainingTool);
+                  }
+                  return { ...prev, tools: updatedTools };
+                });
               } else if (data.type === 'content' && currentDialogue) {
                 // ⭐⭐ 过滤 JSON 格式内容（防止显示原始 JSON 代码）
                 let contentToAdd = data.content;

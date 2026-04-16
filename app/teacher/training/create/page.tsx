@@ -18,6 +18,7 @@ import {
   Target,
   Users,
   BookOpen,
+  Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { KnowledgeOption } from '@/components/knowledge-option';
@@ -38,6 +39,9 @@ export default function TrainingCreatePage() {
   
   // 表单状态
   const [prompt, setPrompt] = useState('');
+  
+  // ⭐ PTC 模式切换（默认开启）
+  const [usePTCMode, setUsePTCMode] = useState(true);
   
   // 高级设置（可选）
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -70,7 +74,37 @@ export default function TrainingCreatePage() {
     setCreatedScenario(null);
     
     try {
-      // 创建异步任务
+      // ⭐ PTC 模式：使用 PTC-Agent API
+      if (usePTCMode) {
+        const response = await fetch('/api/training/ptc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userInput: prompt,
+            userRole: '学员',
+            difficulty,
+            taskCount: 4,
+            userId: user?.id,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          if (response.status === 409 && errorData.runningJob) {
+            setCurrentJobId(errorData.runningJob.id);
+            return;
+          }
+          throw new Error(errorData.error || '创建失败');
+        }
+
+        const data = await response.json();
+        if (data.jobId) {
+          setCurrentJobId(data.jobId);
+        }
+        return;
+      }
+
+      // 旧模式：使用 jobs API
       const response = await fetch('/api/training/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -295,6 +329,33 @@ export default function TrainingCreatePage() {
               </p>
             </div>
 
+            {/* ⭐ PTC 模式切换 */}
+            <div className="flex items-center justify-between p-3 bg-card border border-border rounded-xl">
+              <div className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-[var(--morning-orange)]" />
+                <div>
+                  <span className="text-sm font-medium text-foreground">PTC 智能体模式</span>
+                  <p className="text-xs text-muted-foreground">
+                    强制三图生成、材料NPC绑定、量化过关判分
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setUsePTCMode(!usePTCMode)}
+                className={cn(
+                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
+                  usePTCMode ? "bg-[var(--morning-orange)]" : "bg-muted"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                    usePTCMode ? "translate-x-6" : "translate-x-1"
+                  )}
+                />
+              </button>
+            </div>
+
             {/* 高级设置 */}
             <div className="space-y-4">
               <button
@@ -388,12 +449,12 @@ export default function TrainingCreatePage() {
               {isCreating ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  创建中...
+                  {usePTCMode ? 'PTC 智能体生成中...' : '创建中...'}
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-5 h-5" />
-                  开始创作
+                  {usePTCMode ? <Zap className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+                  {usePTCMode ? 'PTC 智能体创作' : '开始创作'}
                 </>
               )}
             </button>
