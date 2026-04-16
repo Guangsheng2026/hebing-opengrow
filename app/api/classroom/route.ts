@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/storage/database';
+import { getCurrentUserIdFromRequest } from '@/lib/auth/auth-utils';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('classroom-api');
@@ -23,11 +24,14 @@ export async function GET(request: NextRequest) {
     const role = searchParams.get('role');
     const userId = searchParams.get('userId');
 
-    log.info('收到请求:', { id, role, userId });
+    // 获取当前登录用户
+    const currentUserId = await getCurrentUserIdFromRequest(request);
+
+    log.info('收到请求:', { id, role, userId, currentUserId });
 
     // 单个课堂详情查询
     if (id) {
-      return getClassroomById(id);
+      return getClassroomById(id, currentUserId);
     }
 
     // 列表查询
@@ -49,14 +53,14 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * 获取单个课堂详情
+ * 获取单个课堂详情（含权限校验）
  */
-async function getClassroomById(id: string) {
+async function getClassroomById(id: string, currentUserId: string | null) {
   // 查询课堂数据（包含完整的 stage 和 scenes）
   const client_db = getSupabaseClient();
   const { data: classroom, error } = await client_db
     .from('classrooms')
-    .select('id, stage, scenes, title, description, status, access_code, created_at, updated_at')
+    .select('id, stage, scenes, title, description, status, author_id, created_at, updated_at')
     .eq('id', id)
     .single();
 
@@ -77,20 +81,100 @@ async function getClassroomById(id: string) {
     );
   }
 
-  return NextResponse.json({
-    success: true,
-    classroom: {
-      id: classroom.id,
-      stage: classroom.stage,
-      scenes: classroom.scenes,
-      title: classroom.title,
-      description: classroom.description,
-      status: classroom.status,
-      access_code: classroom.access_code,
-      created_at: classroom.created_at,
-      updated_at: classroom.updated_at,
-    },
-  });
+  // === 权限校验 ===
+  if (currentUserId) {
+    // 教师是作者 → 有权限
+    const isAuthor = classroom.author_id === currentUserId;
+    if (isAuthor) {
+      return NextResponse.json({
+        success: true,
+        classroom: {
+          id: classroom.id,
+          stage: classroom.stage,
+          scenes: classroom.scenes,
+          title: classroom.title,
+          description: classroom.description,
+          status: classroom.status,
+          created_at: classroom.created_at,
+          updated_at: classroom.updated_at,
+        },
+      });
+    }
+
+    // 查询用户身份
+    const { data: userAccount } = await client_db
+      .from('user_accounts')
+      .select('user_type')
+      .eq('id', currentUserId)
+      .single();
+
+    const isTeacher = userAccount?.user_type === 'teacher' ||
+      userAccount?.user_type === 'tenant_admin' ||
+      userAccount?.user_type === 'platform_admin';
+
+    // 教师角色可访问
+    if (isTeacher) {
+      return NextResponse.json({
+        success: true,
+        classroom: {
+          id: classroom.id,
+          stage: classroom.stage,
+          scenes: classroom.scenes,
+          title: classroom.title,
+          description: classroom.description,
+          status: classroom.status,
+          created_at: classroom.created_at,
+          updated_at: classroom.updated_at,
+        },
+      });
+    }
+
+    // 学生：检查是否在课堂所属班级中
+    const { data: publishedClasses } = await client_db
+      .from('class_contents')
+      .select('class_id')
+      .eq('content_type', 'classroom')
+      .eq('content_id', id);
+
+    if (publishedClasses && publishedClasses.length > 0) {
+      const classIds = publishedClasses.map((p: { class_id: string }) => p.class_id);
+      const { data: memberships } = await client_db
+        .from('class_students')
+        .select('class_id')
+        .eq('student_id', currentUserId)
+        .in('class_id', classIds);
+
+      if (memberships && memberships.length > 0) {
+        // 学生在班级中 → 有权限
+        return NextResponse.json({
+          success: true,
+          classroom: {
+            id: classroom.id,
+            stage: classroom.stage,
+            scenes: classroom.scenes,
+            title: classroom.title,
+            description: classroom.description,
+            status: classroom.status,
+            access_code: classroom.access_code,
+            created_at: classroom.created_at,
+            updated_at: classroom.updated_at,
+          },
+        });
+      }
+    }
+
+    // 无权限
+    return NextResponse.json(
+      { success: false, error: '您无权访问此课堂' },
+      { status: 403 }
+    );
+  }
+
+  // 未登录用户 → 拒绝
+  return NextResponse.json(
+    { success: false, error: '请先登录' },
+    { status: 401 }
+  );
 }
 
 /**

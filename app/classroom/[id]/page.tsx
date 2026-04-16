@@ -26,6 +26,8 @@ function ClassroomContent() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<'teacher' | 'student' | null>(null);
 
   const generationStartedRef = useRef(false);
 
@@ -44,12 +46,46 @@ function ClassroomContent() {
 
   const loadClassroom = useCallback(async () => {
     try {
+      // === 权限校验 ===
+      log.info('Checking classroom access:', classroomId);
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+        const accessRes = await fetch(`/api/classroom/access?classroomId=${encodeURIComponent(classroomId)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (accessRes.ok) {
+          const accessData = await accessRes.json();
+          if (accessData.success && !accessData.allowed) {
+            // 无权限访问
+            setAccessDenied(accessData.message || '无权访问此课堂');
+            setLoading(false);
+            return;
+          }
+          if (accessData.success && accessData.allowed) {
+            setUserRole(accessData.role);
+          }
+        }
+      } catch (accessErr) {
+        // 权限校验失败不阻断，继续尝试加载（兼容离线场景）
+        log.warn('Access check failed, proceeding:', accessErr);
+      }
+
       // 优先从服务端 API 加载（确保跨终端数据一致）
       log.info('Loading classroom from server API:', classroomId);
       let loadedFromServer = false;
       
       try {
-        const res = await fetch(`/api/classroom?id=${encodeURIComponent(classroomId)}`);
+        const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+        const res = await fetch(`/api/classroom?id=${encodeURIComponent(classroomId)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.status === 401 || res.status === 403) {
+          // 权限被拒绝，不再 fallback 到 IndexedDB
+          const json = await res.json();
+          setAccessDenied(json.error || '您无权访问此课堂');
+          setLoading(false);
+          return;
+        }
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.classroom) {
@@ -206,7 +242,25 @@ function ClassroomContent() {
     <ThemeProvider>
       <MediaStageProvider value={classroomId}>
         <div className="h-screen flex flex-col overflow-hidden">
-          {loading ? (
+          {accessDenied ? (
+            <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+              <div className="text-center max-w-md mx-auto p-8">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
+                  <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                <h2 className="text-lg font-semibold text-foreground mb-2">无法访问此课堂</h2>
+                <p className="text-sm text-muted-foreground mb-6">{accessDenied}</p>
+                <button
+                  onClick={() => window.location.href = '/student/classes'}
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 text-sm"
+                >
+                  返回我的班级
+                </button>
+              </div>
+            </div>
+          ) : loading ? (
             <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
               <div className="text-center text-muted-foreground">
                 <p>Loading classroom...</p>
@@ -229,7 +283,7 @@ function ClassroomContent() {
               </div>
             </div>
           ) : (
-            <Stage onRetryOutline={retrySingleOutline} isEmbed={isEmbed} classroomId={classroomId} />
+            <Stage onRetryOutline={retrySingleOutline} isEmbed={isEmbed} classroomId={userRole === 'teacher' ? classroomId : undefined} />
           )}
         </div>
       </MediaStageProvider>
