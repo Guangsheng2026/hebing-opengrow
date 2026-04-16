@@ -19,7 +19,6 @@ import type { GenerationJob, JobProgress, JobResult } from './generation-job-typ
 import { GenerationErrorCode } from './generation-job-types';
 import { createLogger } from '@/lib/logger';
 import { analyzeDemand, type DemandAnalysisResult } from '@/lib/training/demand-analyzer';
-import { buildRGCText, type RGCCConstraintResult } from '@/lib/training/rgc-constraint-builder';
 import { generatePTCScene } from '@/lib/training/ptc/ptc-generator';
 import { validatePTCScene } from '@/lib/training/ptc/ptc-validator';
 import { adaptPTCToRuntime } from '@/lib/training/ptc/ptc-runtime-adapter';
@@ -62,31 +61,14 @@ export async function executePTCTrainingJob(
 
     if (context.signal?.aborted) throw new Error('任务已取消');
 
-    // 复用 demand-analyzer 的规则引擎
-    const demandInput = adaptLegacyToPTCDemand({
-      topic: input.topic || '',
-      userRole: input.userRole,
-      majorTag: input.majorTag,
-      scenarioType: input.scenarioType,
-      majorTagId: input.majorTagId,
-      majorTagName: input.majorTagName,
-      majorTagPath: input.majorTagPath,
-      taskCount: input.taskCount,
-      customHeaders: input.customHeaders,
-    });
+    // ① 需求解析层 — 只用 demand-analyzer 提取领域/角色/目标，不走 RGC
     const demandAnalysis = analyzeDemand({
       userDemand: input.topic || '',
       userRole: input.userRole || '学员',
       majorTag: input.majorTag || input.scenarioType,
     });
 
-    // 构建 RGC 约束文本
-    const rgcConstraints = buildRGCText(
-      { rCode: demandAnalysis.rCode, gCodes: demandAnalysis.gCodes, cCode: demandAnalysis.cCode },
-      demandAnalysis.factListFrame || {},
-    );
-
-    // 构建 PTC_DemandOutput
+    // 直接从需求分析构建 PTC_DemandOutput，不经过 RGC
     const demandOutput = {
       domain: demandAnalysis.majorTag || input.majorTag || '通用实训',
       studentRole: demandAnalysis.studentRole || input.userRole || '学员',
@@ -100,18 +82,12 @@ export async function executePTCTrainingJob(
       })),
       difficulty: (demandAnalysis.parsedIntent?.difficulty || 'medium') as 'easy' | 'medium' | 'hard',
       requireImages: true as const,
-      rgc: {
-        rCode: demandAnalysis.rCode,
-        gCodes: demandAnalysis.gCodes,
-        cCode: demandAnalysis.cCode,
-      },
       confidence: demandAnalysis.parsedIntent?.confidence || 0.5,
     };
 
     log.info(`[PTC 需求解析] 完成`, {
       domain: demandOutput.domain,
       difficulty: demandOutput.difficulty,
-      rCode: demandOutput.rgc.rCode,
       npcCount: demandOutput.npcRoles.length,
     });
 
@@ -218,7 +194,6 @@ export async function executePTCTrainingJob(
         },
       },
       demandAnalysis,
-      rgcConstraints,
     );
 
     // ⭐ 转换角色（兼容旧流程）
@@ -425,13 +400,7 @@ export async function executePTCTrainingJob(
       title: validatedScene.scene.title,
       description: validatedScene.scene.background,
       meta: adaptedResult.meta,
-      rgcConfig: {
-        rCode: demandAnalysis.rCode,
-        gCodes: demandAnalysis.gCodes,
-        cCode: demandAnalysis.cCode,
-      },
       demandAnalysis,
-      rgcConstraints,
       worldbook: adaptedResult.worldbook,
       introduction: adaptedResult.worldbook.introduction,
       coverImage: { url: coverResult.url, ossKey: coverResult.ossKey },

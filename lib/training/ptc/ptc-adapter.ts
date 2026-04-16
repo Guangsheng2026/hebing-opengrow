@@ -105,8 +105,8 @@ export interface PTCAdaptedResult {
   }>;
   /** 需求分析结果（兼容旧代码） */
   demandAnalysis: DemandAnalysisResult;
-  /** RGC 约束文本 */
-  rgcConstraints: RGCCConstraintResult;
+  /** RGC 约束文本（PTC 模式下不再使用） */
+  rgcConstraints?: RGCCConstraintResult;
   /** 生成元数据 */
   meta: {
     generationTime: number;
@@ -130,7 +130,6 @@ export interface PTCAdaptedResult {
 export function adaptPTCToLegacy(
   pkg: PTC_TrainingPackage,
   demandAnalysis: DemandAnalysisResult,
-  rgcConstraints: RGCCConstraintResult,
 ): PTCAdaptedResult {
   const { validatedScene: scene, runtimeConfig } = pkg;
 
@@ -166,7 +165,6 @@ export function adaptPTCToLegacy(
     studentPrompt,
     characterRelations,
     demandAnalysis,
-    rgcConstraints,
     meta: {
       generationTime: pkg.meta.generationTime,
       generationMode: pkg.meta.generationMode,

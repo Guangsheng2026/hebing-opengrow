@@ -60,12 +60,6 @@ export interface PTC_DemandOutput {
   difficulty: 'easy' | 'medium' | 'hard';
   /** 强制生成三图 */
   requireImages: true;
-  /** R/G/C 三元组 */
-  rgc: {
-    rCode: string;
-    gCodes: string[];
-    cCode: string;
-  };
   /** 意图置信度 */
   confidence: number;
 }

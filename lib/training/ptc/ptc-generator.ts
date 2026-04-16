@@ -30,13 +30,7 @@ import {
   type DemandAnalysisInput,
   type DemandAnalysisResult,
 } from '../demand-analyzer';
-import { buildRGCText } from '../rgc-constraint-builder';
 import type { FactList, RGCTriple } from '../types';
-import {
-  RELATION_CONFIG,
-  GOAL_CONFIG,
-  CONSTRAINT_CONFIG,
-} from '../rgc-types';
 
 const log = createLogger('PTC-Generator');
 
@@ -182,9 +176,9 @@ export async function generatePTCScene(
     return { scene, generationMode: 'ai' };
   }
 
-  // Step 2: AI 失败 → 规则引擎兜底
+  // Step 2: AI 失败 → 规则引擎兜底（纯逻辑构建，不依赖 RGC）
   log.info('[PTC Generator] AI 生成失败，使用规则引擎兜底');
-  const scene = await buildPTCSceneFromRules(demandOutput, demandAnalysis, taskCount);
+  const scene = buildPTCSceneFromRules(demandOutput, taskCount);
   log.info('[PTC Generator] 规则引擎生成完成', {
     characterCount: scene.characters.length,
     taskCount: scene.tasks.length,
@@ -209,21 +203,21 @@ async function tryPTCAIGeneration(
     const { resolveModel } = await import('@/lib/server/resolve-model');
     const resolved = resolveModel({});
 
-    const rDescription = RELATION_CONFIG[demandAnalysis.rCode]?.name || demandAnalysis.rCode;
-    const gDescription = demandAnalysis.gCodes.map(g => GOAL_CONFIG[g]?.name || g).join('、');
-    const cDescription = CONSTRAINT_CONFIG[demandAnalysis.cCode]?.name || demandAnalysis.cCode;
-
     const systemPrompt = `你是一个实训场景设计专家。请根据用户需求，一次性设计出完整的实训场景。
-输出严格的 JSON 格式，不要输出任何其他内容。你必须输出所有字段，缺一不可。`;
+输出严格的 JSON 格式，不要输出任何其他内容。你必须输出所有字段，缺一不可。
+
+设计原则：
+- 完全基于用户描述的真实场景来设计，不要套用任何预设范式
+- 角色关系、互动模式、规则约束都应该从场景本身的逻辑自然推导
+- 每个角色的行为和对话都应该像真实职场/场景中的人，而不是按模板表演`;
 
     const userPrompt = `请设计以下实训场景：
 
-**用户需求**：${demandAnalysis.parsedIntent?.sceneType || demand.domain + '实训场景'}
+**用户需求**：${demand.domain}实训场景${demand.objectives.length > 0 ? '，目标：' + demand.objectives.join('、') : ''}
 **学生角色**：${demand.studentRole || '学员'}
 **专业领域**：${demand.domain}
+**学习目标**：${demand.objectives.length > 0 ? demand.objectives.join('、') : '掌握专业实践能力'}
 **难度**：${demand.difficulty}
-**R/G/C 范式**：${rDescription} / ${gDescription} / ${cDescription}
-**NPC 角色类型**：${demand.npcRoles.map(r => r.roleTitle).join('、')}
 **任务数量**：${taskCount}
 
 ---
@@ -544,48 +538,50 @@ function buildPTCSceneFromAI(ai: PTC_AIOutput, demand: PTC_DemandOutput): PTC_Ra
 }
 
 // ============================================
-// 规则引擎兜底
+// 规则引擎兜底（纯逻辑构建，不依赖 RGC/Worldbook/TaskGenerator）
 // ============================================
 
-async function buildPTCSceneFromRules(
+function buildPTCSceneFromRules(
   demand: PTC_DemandOutput,
-  demandAnalysis: DemandAnalysisResult,
   taskCount: number,
-): Promise<PTC_RawScene> {
-  const { generateWorldbook: generateWorldbookRule } = require('../worldbook-generator') as typeof import('../worldbook-generator');
-  const { generateTasks: generateTasksRule } = require('../task-generator') as typeof import('../task-generator');
+): PTC_RawScene {
+  // ---- 角色 ----
+  const npcRoles = demand.npcRoles.length > 0
+    ? demand.npcRoles
+    : [
+        { name: '导师', roleTitle: '指导老师', roleType: 'mentor' as const },
+        { name: '客户', roleTitle: '服务对象', roleType: 'stakeholder' as const },
+      ];
 
-  const worldbook = await generateWorldbookRule(demandAnalysis);
-  const taskResult = generateTasksRule(demandAnalysis, worldbook, {
-    taskCount,
-    difficultyDistribution: { easy: 0.2, medium: 0.5, hard: 0.3 },
-  });
+  const validRoleTypes = ['stakeholder', 'expert', 'collaborator', 'mentor'] as const;
+  type ValidRoleType = typeof validRoleTypes[number];
 
-  // 从 Worldbook 构建基础 PTC 数据
-  const npcCharacters: PTC_CharacterDef[] = worldbook.characters
-    .filter(c => c.roleType === 'npc')
-    .map((char, idx) => ({
-      id: char.characterId || `npc-${idx + 1}`,
-      name: char.characterName,
-      roleTitle: char.roleTitle || char.characterName,
-      roleType: (['stakeholder', 'expert', 'collaborator', 'mentor'].includes(char.roleType as string)
-        ? char.roleType : 'collaborator') as PTC_CharacterDef['roleType'],
-      gender: char.gender || 'male',
-      description: char.description,
-      personality: char.personality?.join('、') || '专业、认真',
-      goal: char.goal || '完成工作',
-      speakingStyle: char.dialogueStyle || '正式',
-      initialEmotion: 'calm',
-      portraitPrompt: `${char.gender === 'female' ? '女性' : '男性'}，${char.roleTitle || char.characterName}，专业形象`,
+  const npcCharacters: PTC_CharacterDef[] = npcRoles.map((role, idx) => {
+    const rawRoleType = role.roleType || (idx === 0 ? 'stakeholder' : 'collaborator');
+    const roleType: ValidRoleType = validRoleTypes.includes(rawRoleType as ValidRoleType)
+      ? (rawRoleType as ValidRoleType)
+      : 'collaborator';
+
+    return {
+      id: `npc-${idx + 1}`,
+      name: role.name,
+      roleTitle: role.roleTitle || role.name,
+      roleType,
+      gender: (idx % 2 === 0 ? 'male' : 'female') as 'male' | 'female',
+      description: `${demand.domain}领域的${role.roleTitle || role.name}，与学生互动并提供专业指导`,
+      personality: '专业、耐心',
+      goal: `在${demand.domain}实训中扮演${role.roleTitle || role.name}角色`,
+      speakingStyle: '正式但友好',
+      initialEmotion: 'calm' as const,
+      portraitPrompt: `${idx % 2 === 0 ? '男性' : '女性'}，${role.roleTitle || role.name}，${demand.domain}领域专业人士，职业装，专业自信的表情`,
       heldMaterials: [],
       materialDeliveryRules: [],
-      exclusiveKnowledge: char.knowledgeBoundary?.knownFacts || [],
-      unknownTopics: char.knowledgeBoundary?.unknownFacts || [],
-      bottomLine: undefined,
-    }));
+      exclusiveKnowledge: demand.focusPoints.slice(idx * 2, idx * 2 + 3),
+      unknownTopics: [],
+    };
+  });
 
-  // 为 NPC 分配 key 材料
-  const materials: PTC_MaterialDef[] = [];
+  // ---- 材料 ----
   const basicMaterials: PTC_MaterialDef[] = [
     {
       id: 'material-basic-1',
@@ -593,7 +589,7 @@ async function buildPTCSceneFromRules(
       type: '手册',
       content: `# ${demand.domain}基础知识手册\n\n本手册包含${demand.domain}领域的基础知识和操作规范。\n\n## 核心概念\n${demand.focusPoints.map((fp, i) => `${i + 1}. ${fp}`).join('\n')}\n\n## 操作规范\n请根据规范要求执行相关操作。`,
       keyPoints: demand.focusPoints.slice(0, 3),
-      layer: 'basic',
+      layer: 'basic' as const,
       deliveredAtStart: true,
     },
     {
@@ -602,7 +598,7 @@ async function buildPTCSceneFromRules(
       type: '文档',
       content: `# 工作流程指南\n\n标准工作流程和注意事项。\n\n## 流程步骤\n1. 了解需求\n2. 分析问题\n3. 制定方案\n4. 执行验证\n5. 总结反馈`,
       keyPoints: ['按流程执行', '注意规范', '及时反馈'],
-      layer: 'basic',
+      layer: 'basic' as const,
       deliveredAtStart: true,
     },
   ];
@@ -616,56 +612,68 @@ async function buildPTCSceneFromRules(
     layer: 'key' as const,
     deliveredAtStart: false,
     heldByNPC: npc.id,
-    acquireCondition: `向${npc.name}说明需要了解相关信息`,
-    acquireHint: `可以尝试向${npc.name}询问专业问题`,
+    acquireCondition: `向${npc.name}说明需要了解相关${demand.domain}信息`,
+    acquireHint: `可以尝试向${npc.name}询问专业问题，表达你的学习需求`,
   }));
 
-  materials.push(...basicMaterials, ...keyMaterials);
+  const materials = [...basicMaterials, ...keyMaterials];
 
   // 更新 NPC 的持有材料
   for (const npc of npcCharacters) {
-    const npcKeyMaterials = keyMaterials.filter(m => m.heldByNPC === npc.id);
-    npc.heldMaterials = npcKeyMaterials.map(m => m.id);
-    npc.materialDeliveryRules = npcKeyMaterials.map(m => ({
+    const npcKeyMats = keyMaterials.filter(m => m.heldByNPC === npc.id);
+    npc.heldMaterials = npcKeyMats.map(m => m.id);
+    npc.materialDeliveryRules = npcKeyMats.map(m => ({
       materialId: m.id,
       deliveryCondition: m.acquireCondition || `向${npc.name}询问`,
       deliveryDialogue: `好的，我这里有相关资料，你可以参考。`,
     }));
   }
 
-  // 转换任务
-  const tasks: PTC_TaskDef[] = taskResult.tasks.map((task: any, idx: number) => ({
-    id: task.id || `task-${idx + 1}`,
-    title: task.title,
-    description: task.description,
-    type: task.type || 'discussion',
-    objective: task.objective?.immediate || task.description,
-    keyPoints: task.keyPoints || [],
-    sequence: idx + 1,
-    requiredMaterials: idx === 0
+  // ---- 任务 ----
+  const tasks: PTC_TaskDef[] = Array.from({ length: taskCount }, (_, idx) => {
+    const isFirst = idx === 0;
+    const isLast = idx === taskCount - 1;
+    const taskTypes: PTC_TaskDef['type'][] = ['discussion', 'choice', 'analysis', 'operation'];
+    const requiredMatIds = isFirst
       ? basicMaterials.map(m => m.id)
-      : [...basicMaterials.map(m => m.id), keyMaterials[Math.min(idx - 1, keyMaterials.length - 1)]?.id].filter(Boolean),
-    passConditions: [
-      { type: 'dialogue_count' as const, description: `与至少${Math.min(idx + 1, npcCharacters.length)}个NPC交互`, target: Math.min(idx + 1, npcCharacters.length) },
-      { type: 'task_scored' as const, description: '任务得分≥60分', target: 60 },
-    ],
-    passScore: 60,
-    successConditions: task.successConditions || [task.objective?.immediate || `完成${task.title}`],
-    failureConditions: ['未达成任务目标', '时间超时'],
-    scoringDimensions: task.scoringDimensions || [
-      { name: '专业知识', description: '知识掌握程度', maxScore: 40, weight: 0.4 },
-      { name: '沟通能力', description: '沟通效率', maxScore: 30, weight: 0.3 },
-      { name: '问题解决', description: '解决方案', maxScore: 30, weight: 0.3 },
-    ],
-    assessesCapabilities: task.assessesCapabilities || [
-      { dimensionId: 'practical_operation', weight: 0.5 },
-      { dimensionId: 'communication', weight: 0.5 },
-    ],
-  }));
+      : [...basicMaterials.map(m => m.id), keyMaterials[Math.min(idx - 1, keyMaterials.length - 1)]?.id].filter(Boolean) as string[];
 
+    return {
+      id: `task-${idx + 1}`,
+      title: isLast ? '综合应用与总结' : (isFirst ? `${demand.domain}基础认知` : `${demand.domain}进阶实践 ${idx}`),
+      description: isLast
+        ? `综合运用所学知识，完成${demand.domain}实训的综合任务`
+        : `通过互动学习${demand.domain}的${demand.focusPoints[idx % demand.focusPoints.length] || '核心内容'}`,
+      type: taskTypes[idx % taskTypes.length],
+      objective: isLast ? '综合运用并总结' : `掌握${demand.focusPoints[idx % demand.focusPoints.length] || '核心技能'}`,
+      keyPoints: demand.focusPoints.slice(idx, idx + 2),
+      sequence: idx + 1,
+      requiredMaterials: requiredMatIds,
+      passConditions: [
+        { type: 'dialogue_count' as const, description: `与至少${Math.min(idx + 1, npcCharacters.length)}个角色交互`, target: Math.min(idx + 1, npcCharacters.length) },
+        { type: 'material_acquired' as const, description: `获取必要材料`, target: requiredMatIds.length },
+        { type: 'task_scored' as const, description: '任务得分≥60分', target: 60 },
+      ],
+      passScore: 60,
+      successConditions: [`完成${demand.domain}${isFirst ? '基础' : isLast ? '综合' : '进阶'}任务目标`],
+      failureConditions: ['未达成任务目标', '时间超时'],
+      scoringDimensions: [
+        { name: '专业知识', description: `${demand.domain}知识掌握程度`, maxScore: 40, weight: 0.4 },
+        { name: '沟通能力', description: '沟通效率与表达清晰度', maxScore: 30, weight: 0.3 },
+        { name: '问题解决', description: '解决方案的合理性与有效性', maxScore: 30, weight: 0.3 },
+      ],
+      assessesCapabilities: [
+        { dimensionId: 'practical_operation', weight: 0.5 },
+        { dimensionId: 'communication', weight: 0.3 },
+        { dimensionId: 'problem_solving', weight: 0.2 },
+      ],
+    };
+  });
+
+  // ---- 图片提示词 ----
   const imagePrompts: PTC_ImagePrompts = {
-    cover: `${worldbook.sceneFacts.purpose}，专业教材封面`,
-    venue: `${worldbook.sceneFacts.location}，${worldbook.sceneFacts.atmosphere}`,
+    cover: `${demand.domain}实训场景封面，专业教育风格，${demand.difficulty}难度，现代设计`,
+    venue: `${demand.domain}工作场景，${demand.objectives[0] || '专业实践'}环境，真实工作场所氛围`,
     portraits: npcCharacters.map(char => ({
       characterId: char.id,
       characterName: char.name,
@@ -673,22 +681,19 @@ async function buildPTCSceneFromRules(
     })),
   };
 
-  const studentChar = worldbook.characters.find(c => c.roleType === 'student');
-
   return {
     scene: {
-      title: worldbook.sceneFacts.purpose,
-      background: worldbook.sceneFacts.background,
-      time: worldbook.sceneFacts.time,
-      location: worldbook.sceneFacts.location,
-      atmosphere: worldbook.sceneFacts.atmosphere || '正式',
+      title: `${demand.domain}实训场景`,
+      background: `${demand.domain}专业实训环境，配备了完整的实践工具和资料`,
+      time: '工作日 上午 9:00',
+      location: `${demand.domain}实训中心`,
+      atmosphere: '正式',
     },
     studentRole: {
-      name: studentChar?.characterName || demand.studentRole,
+      name: demand.studentRole,
       roleTitle: demand.studentRoleTitle || '学员',
-      description: studentChar?.description || demand.objectives[0] || '',
-      goal: studentChar?.goal || demand.objectives[0] || '完成实训任务',
-      gender: studentChar?.gender,
+      description: `${demand.domain}领域学员，${demand.objectives[0] || '通过实训提升专业能力'}`,
+      goal: demand.objectives[0] || '完成实训任务',
     },
     characters: npcCharacters,
     tasks,
