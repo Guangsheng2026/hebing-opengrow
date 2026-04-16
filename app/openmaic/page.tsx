@@ -715,7 +715,20 @@ function HomePage() {
                       setShowPublishModal(true);
                     }}
                     onClick={() => {
-                      // 跳转到课堂播放页
+                      const sessionState = {
+                        sessionId: classroom.id,
+                        requirements: null,
+                        pdfText: '',
+                        pdfImages: [],
+                        imageStorageIds: [],
+                        pdfStorageKey: undefined,
+                        pdfFileName: undefined,
+                        pdfProviderId: undefined,
+                        pdfProviderConfig: undefined,
+                        sceneOutlines: null,
+                        currentStep: 'playing' as const,
+                      };
+                      sessionStorage.setItem('generationSession', JSON.stringify(sessionState));
                       router.push('/classroom/' + classroom.id);
                     }}
                   />
