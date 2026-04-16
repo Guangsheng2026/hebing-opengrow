@@ -353,7 +353,7 @@ export interface UpdateAnnouncementRequest {
 // ==================== 班级内容管理类型 ====================
 
 // 内容类型
-export type ContentType = 'textbook' | 'assignment' | 'exam' | 'resource' | 'training';
+export type ContentType = 'textbook' | 'assignment' | 'exam' | 'resource' | 'training' | 'classroom';
 
 // 班级内容
 export interface ClassContent {
@@ -362,6 +362,8 @@ export interface ClassContent {
   content_type: ContentType;
   content_id: string;
   publisher_id: string;
+  title?: string;
+  description?: string;
   
   published_at: string;
   deadline?: string;
