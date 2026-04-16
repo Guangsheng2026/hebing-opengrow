@@ -1803,6 +1803,33 @@ export default function TrainingPage() {
   // 正常渲染
   return (
     <div className="w-screen h-screen overflow-hidden bg-black relative">
+      {/* ⭐ 退出实训按钮（左上角） */}
+      <button
+        onClick={() => {
+          if (confirm('确定要退出实训吗？当前进度将不会保存。')) {
+            // 根据用户角色跳转到对应首页
+            const userStr = localStorage.getItem('user');
+            let homePath = '/auth';
+            if (userStr) {
+              try {
+                const u = JSON.parse(userStr);
+                if (u.role === 'teacher') homePath = '/teacher';
+                else if (u.role === 'student') homePath = '/student';
+                else if (u.role === 'platform_admin') homePath = '/platform/portal';
+                else if (u.role === 'tenant_admin') homePath = '/tenant/dashboard';
+              } catch {}
+            }
+            router.push(homePath);
+          }
+        }}
+        className="absolute top-4 left-4 z-50 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur-md border border-white/10 text-white/70 hover:text-white hover:bg-black/70 text-sm font-medium transition-all duration-200"
+      >
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        退出实训
+      </button>
+
       {/* 用户导航（右上角） */}
       <div className="absolute top-4 right-4 z-50">
         <UserAvatarDropdown
@@ -1815,7 +1842,6 @@ export default function TrainingPage() {
           } : null}
           onLogout={() => {
             logout();
-            router.push('/');
           }}
           showName={false}
         />
@@ -2086,6 +2112,7 @@ export default function TrainingPage() {
             <MentorAssistant
               scenarioId={scenarioId}
               sessionId={sessionId}
+              studentId={user?.id}
               taskContext={scenario.tasks[scenario.currentTaskIndex] ? {
                 title: scenario.tasks[scenario.currentTaskIndex].title,
                 description: scenario.tasks[scenario.currentTaskIndex].description,
