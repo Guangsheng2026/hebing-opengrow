@@ -65,17 +65,17 @@ export function PTCMaterialsContainer({
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       {/* 基础材料区（开场发放） */}
-      <div className="rounded-lg border border-[var(--morning-orange)]/20 bg-[var(--cream-white)]/50 overflow-hidden">
+      <div className="rounded-lg border border-[var(--morning-orange)]/30 bg-white/5 overflow-hidden">
         <button
           onClick={() => setExpandedLayer(expandedLayer === 'basic' ? null : 'basic')}
           className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--morning-orange)]/5 transition-colors"
         >
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-[var(--morning-orange)]" />
-            <span className="text-sm font-medium text-[var(--warm-wood)]">
+            <span className="text-sm font-medium text-white">
               基础材料
             </span>
-            <span className="text-xs text-[var(--warm-wood)]/60">
+            <span className="text-xs text-white/60">
               ({basicMaterials.length})
             </span>
             <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--mint-green)]/10 text-[var(--mint-green)]">
@@ -83,9 +83,9 @@ export function PTCMaterialsContainer({
             </span>
           </div>
           {expandedLayer === 'basic' ? (
-            <ChevronDown className="w-4 h-4 text-[var(--warm-wood)]/60" />
+            <ChevronDown className="w-4 h-4 text-white/60" />
           ) : (
-            <ChevronRight className="w-4 h-4 text-[var(--warm-wood)]/60" />
+            <ChevronRight className="w-4 h-4 text-white/60" />
           )}
         </button>
 
@@ -103,34 +103,34 @@ export function PTCMaterialsContainer({
               />
             ))}
             {basicMaterials.length === 0 && (
-              <p className="text-xs text-[var(--warm-wood)]/50 px-2 py-1">暂无基础材料</p>
+              <p className="text-xs text-white/50 px-2 py-1">暂无基础材料</p>
             )}
           </div>
         )}
       </div>
 
       {/* 关键材料区（NPC持有） */}
-      <div className="rounded-lg border border-[var(--warm-wood)]/20 bg-[var(--cream-white)]/50 overflow-hidden">
+      <div className="rounded-lg border border-white/10 bg-white/5 overflow-hidden">
         <button
           onClick={() => setExpandedLayer(expandedLayer === 'key' ? null : 'key')}
-          className="w-full flex items-center justify-between px-3 py-2 hover:bg-[var(--warm-wood)]/5 transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 hover:bg-white/5 transition-colors"
         >
           <div className="flex items-center gap-2">
-            <Key className="w-4 h-4 text-[var(--warm-wood)]" />
-            <span className="text-sm font-medium text-[var(--warm-wood)]">
+            <Key className="w-4 h-4 text-white" />
+            <span className="text-sm font-medium text-white">
               关键材料
             </span>
-            <span className="text-xs text-[var(--warm-wood)]/60">
+            <span className="text-xs text-white/60">
               ({keyMaterials.filter(m => acquiredMaterialIds.has(m.id)).length}/{keyMaterials.length})
             </span>
-            <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--warm-wood)]/10 text-[var(--warm-wood)]">
+            <span className="text-xs px-1.5 py-0.5 rounded bg-white/10 text-white/80">
               NPC持有
             </span>
           </div>
           {expandedLayer === 'key' ? (
-            <ChevronDown className="w-4 h-4 text-[var(--warm-wood)]/60" />
+            <ChevronDown className="w-4 h-4 text-white/60" />
           ) : (
-            <ChevronRight className="w-4 h-4 text-[var(--warm-wood)]/60" />
+            <ChevronRight className="w-4 h-4 text-white/60" />
           )}
         </button>
 
@@ -148,7 +148,7 @@ export function PTCMaterialsContainer({
               />
             ))}
             {keyMaterials.length === 0 && (
-              <p className="text-xs text-[var(--warm-wood)]/50 px-2 py-1">暂无关键材料</p>
+              <p className="text-xs text-white/50 px-2 py-1">暂无关键材料</p>
             )}
           </div>
         )}
@@ -191,14 +191,14 @@ function PTCMaterialItem({
         'flex items-start gap-2',
         isSelected
           ? 'bg-[var(--morning-orange)]/10 border border-[var(--morning-orange)]/30'
-          : 'hover:bg-[var(--cream-white)] border border-transparent',
+          : 'hover:bg-white/5 border border-transparent',
         !isAcquired && 'opacity-60 cursor-not-allowed',
       )}
     >
       {/* 图标 */}
       <div className={cn(
         'mt-0.5 flex-shrink-0',
-        isAcquired ? 'text-[var(--mint-green)]' : 'text-[var(--warm-wood)]/40'
+        isAcquired ? 'text-[var(--mint-green)]' : 'text-white/40'
       )}>
         {isAcquired ? (
           <Unlock className="w-4 h-4" />
@@ -212,7 +212,7 @@ function PTCMaterialItem({
         <div className="flex items-center gap-2">
           <span className={cn(
             'text-sm font-medium truncate',
-            isAcquired ? 'text-[var(--warm-wood)]' : 'text-[var(--warm-wood)]/60'
+            isAcquired ? 'text-white' : 'text-white/60'
           )}>
             {material.title}
           </span>
@@ -226,7 +226,7 @@ function PTCMaterialItem({
           <div className="mt-1 space-y-0.5">
             {/* 持有者 */}
             {npcName && (
-              <div className="flex items-center gap-1 text-xs text-[var(--warm-wood)]/60">
+              <div className="flex items-center gap-1 text-xs text-white/60">
                 <User className="w-3 h-3" />
                 <span>持有者：{npcName}</span>
               </div>
@@ -256,7 +256,7 @@ function PTCMaterialItem({
         'text-xs px-1.5 py-0.5 rounded flex-shrink-0',
         material.layer === 'basic'
           ? 'bg-[var(--mint-green)]/10 text-[var(--mint-green)]'
-          : 'bg-[var(--warm-wood)]/10 text-[var(--warm-wood)]/60'
+          : 'bg-white/10 text-white/60'
       )}>
         {material.type}
       </span>

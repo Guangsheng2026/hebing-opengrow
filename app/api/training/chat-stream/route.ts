@@ -423,10 +423,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 兜底：选择第一个NPC
+    // 兜底：选择第一个在场NPC（⭐ 修复：排除离场角色）
     if (!character) {
-      character = scenario.characters.find(c => c.id !== 'student') || scenario.characters[0] || null;
-      log.warn('[Step 2] 兜底选择第一个角色', { characterName: character?.name });
+      const activeNPCs = finalScenario.characters.filter(c => 
+        c.id !== 'student' && !(c as any).isStudentRole && isCharacterInScene(c.id, finalScenario)
+      );
+      character = activeNPCs[0] || finalScenario.characters.find(c => c.id !== 'student') || null;
+      log.warn('[Step 2] 兜底选择在场角色', { characterName: character?.name, activeCount: activeNPCs.length });
     }
 
     if (!character) {
@@ -445,14 +448,23 @@ export async function POST(request: NextRequest) {
     let narratorSchedule: { triggerType: string; context: string } | null = null;
     
     // ⭐⭐⭐ 如果前端指定了下一个发言者，直接使用（前端驱动循环）
+    // 但必须检查角色是否在场
     if (targetAgentId) {
       log.info('[Step 2.5] 前端指定发言者', { targetAgentId });
       const targetCharacter = scenario.characters.find(c => c.id === targetAgentId);
-      if (targetCharacter) {
+      if (targetCharacter && isCharacterInScene(targetAgentId, finalScenario)) {
         character = targetCharacter;
         log.info('[Step 2.5] 使用前端指定的角色', { characterId: character.id, characterName: character.name });
       } else {
-        log.warn('[Step 2.5] 前端指定的角色不存在', { targetAgentId });
+        log.warn('[Step 2.5] 前端指定的角色不存在或已离场', { targetAgentId });
+        // ⭐ 角色离场，选择另一个在场角色
+        const activeNPCs = finalScenario.characters.filter(c => 
+          c.id !== 'student' && !(c as any).isStudentRole && isCharacterInScene(c.id, finalScenario)
+        );
+        if (activeNPCs.length > 0) {
+          character = activeNPCs[0];
+          log.info('[Step 2.5] 替换为在场角色', { characterName: character.name });
+        }
       }
     }
     
@@ -543,6 +555,22 @@ export async function POST(request: NextRequest) {
         }
       }
       
+      // ⭐⭐ 构建在场角色信息（让NPC知道谁在场/谁离场）
+      let presenceInfo: string | undefined;
+      const allCharacters = finalScenario.characters.filter(c => c.id !== 'student' && !(c as any).isStudentRole);
+      const inSceneNames: string[] = [];
+      const offSceneNames: string[] = [];
+      for (const c of allCharacters) {
+        if (isCharacterInScene(c.id, finalScenario)) {
+          inSceneNames.push(c.name);
+        } else {
+          offSceneNames.push(c.name);
+        }
+      }
+      if (offSceneNames.length > 0) {
+        presenceInfo = `## 角色在场状态\n当前在场：${inSceneNames.join('、')}\n已离场：${offSceneNames.join('、')}\n\n⚠️ 重要规则：\n1. 已离场的角色不在现场，你无法看到他们，也无法与他们交流\n2. 不要提及已离场角色的言行，除非是你对他们的记忆\n3. 不要替已离场角色说话\n4. 如果学生提到已离场角色，你可以表示"ta已经走了/不在了"`;
+      }
+      
       npcPrompt = buildNPCPrompt({
         character: character,
         scenario: scenario,
@@ -559,6 +587,8 @@ export async function POST(request: NextRequest) {
         characterRelations: characterRelations,
         // ⭐ PTC 材料交付规则
         ptcMaterialDeliveryText,
+        // ⭐ 在场角色信息
+        presenceInfo,
       });
 
       log.info('[Step 3] NPC提示词生成完成', { 
@@ -1178,9 +1208,27 @@ export async function POST(request: NextRequest) {
                 source: taskEvaluationResult.source,
                 isPassed: taskEvaluationResult.isPassed,
                 behaviorType: taskEvaluationResult.behaviorType,
+                score: taskEvaluationResult.score,
               });
             } catch (evalError) {
-              log.error('[Step 5] 静默评估失败', { error: evalError });
+              log.error('[Step 5] 静默评估失败，使用规则兜底', { error: evalError });
+              // ⭐⭐ 关键修复：AI评估失败时，用规则兜底
+              // 根据发言轮次和内容长度给出基础分数，确保剧情能推进
+              const avgLength = updatedDialogues
+                .filter(d => d.speakerId === 'student')
+                .reduce((sum, d) => sum + d.content.length, 0) / Math.max(studentSpeakCount, 1);
+              const baseScore = avgLength > 20 ? 55 : avgLength > 10 ? 45 : 35;
+              taskEvaluationResult = {
+                isPassed: baseScore >= 60,
+                score: baseScore,
+                behaviorType: avgLength > 20 ? 'learning' as const : 'casual' as const,
+                feedback: 'AI评估暂不可用，基于互动参与度给出基础评分',
+                suggestions: ['请继续与角色积极互动'],
+                source: 'fallback' as const,
+                nextAction: baseScore >= 60 ? 'pass' as const : 'continue' as const,
+                reason: `基于参与度的基础评分（发言${studentSpeakCount}轮，平均${Math.round(avgLength)}字）`,
+                analysis: 'AI评估服务暂时不可用，系统根据互动参与度自动评分',
+              };
             }
           }
 
@@ -1222,10 +1270,41 @@ export async function POST(request: NextRequest) {
                 taskId: currentTask.id,
                 isCompleted: taskJudgmentResult.isCompleted,
                 nextAction: taskJudgmentResult.nextAction,
+                score: taskJudgmentResult.score,
               });
 
-              if (taskJudgmentResult.newStatus !== currentTask.status) {
-                stateMachine.transition(currentTask.id, taskJudgmentResult.newStatus, {
+              // ⭐⭐ 关键修复：参与度推进机制
+              // 当 AI 评估分数不够但学生已经充分互动时，仍应推进剧情
+              // 条件：发言 ≥ 6 轮 + 无破坏性行为 + 评估分数 ≥ 35
+              if (!taskJudgmentResult.isCompleted && studentSpeakCount >= 6) {
+                const behaviorType = taskEvaluationResult?.behaviorType;
+                const isNegativeBehavior = behaviorType === 'disruptive' || behaviorType === 'avoidant';
+                const evalScore = taskEvaluationResult?.score || 0;
+                
+                if (!isNegativeBehavior && evalScore >= 35) {
+                  log.info('[Step 5.5] ⭐ 参与度推进：学生已充分互动，强制推进到下一阶段', {
+                    studentSpeakCount,
+                    evalScore,
+                    behaviorType,
+                  });
+                  taskJudgmentResult = {
+                    ...taskJudgmentResult,
+                    isCompleted: true,
+                    isPassed: true,
+                    nextAction: 'advance',
+                    newStatus: 'completed',
+                    score: Math.max(evalScore, 60),
+                    feedback: '互动充分，阶段目标已达成！进入下一阶段。',
+                    reasons: [
+                      ...(taskJudgmentResult.reasons || []),
+                      `参与度推进：已完成 ${studentSpeakCount} 轮互动`,
+                    ],
+                  };
+                }
+              }
+
+              if (taskJudgmentResult.newStatus && taskJudgmentResult.newStatus !== currentTask.status) {
+                stateMachine.transition(currentTask.id, taskJudgmentResult.newStatus as import('@/lib/training/types').TaskStatus, {
                   judgment: taskJudgmentResult,
                 });
               }

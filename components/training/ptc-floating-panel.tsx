@@ -197,9 +197,9 @@ export function PTCFloatingPanel({
             )}
             style={{ transform: `translate(-50%, -50%) scale(${zoom})` }}
           >
-            <div className="w-full h-full flex flex-col rounded-2xl overflow-hidden bg-[var(--cream-white)] border border-[var(--warm-wood)]/20 shadow-2xl shadow-black/40">
+            <div className="w-full h-full flex flex-col rounded-2xl overflow-hidden bg-[#1a1a2e]/95 border border-white/10 shadow-2xl shadow-black/40">
               {/* 标题栏 */}
-              <div className="flex items-center justify-between px-4 py-3 bg-[var(--warm-wood)]/5 border-b border-[var(--warm-wood)]/10 shrink-0">
+              <div className="flex items-center justify-between px-4 py-3 bg-white/5 border-b border-white/10 shrink-0">
                 <div className="flex items-center gap-3">
                   {/* Tab 切换 */}
                   <button
@@ -208,7 +208,7 @@ export function PTCFloatingPanel({
                       "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
                       activeTab === 'materials'
                         ? "bg-[var(--morning-orange)] text-white shadow-sm"
-                        : "text-[var(--warm-wood)]/60 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5"
+                        : "text-white/60 hover:text-white hover:bg-white/10"
                     )}
                   >
                     <BookOpen className="w-4 h-4" />
@@ -220,7 +220,7 @@ export function PTCFloatingPanel({
                       "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
                       activeTab === 'tasks'
                         ? "bg-[var(--morning-orange)] text-white shadow-sm"
-                        : "text-[var(--warm-wood)]/60 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5"
+                        : "text-white/60 hover:text-white hover:bg-white/10"
                     )}
                   >
                     <ListChecks className="w-4 h-4" />
@@ -233,7 +233,7 @@ export function PTCFloatingPanel({
                         "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
                         activeTab === 'scoring'
                           ? "bg-[var(--morning-orange)] text-white shadow-sm"
-                          : "text-[var(--warm-wood)]/60 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5"
+                          : "text-white/60 hover:text-white hover:bg-white/10"
                       )}
                     >
                       <Trophy className="w-4 h-4" />
@@ -248,14 +248,14 @@ export function PTCFloatingPanel({
                   <button
                     onClick={handleZoomOut}
                     disabled={zoomIndex === 0}
-                    className="p-1.5 rounded-lg text-[var(--warm-wood)]/50 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5 disabled:opacity-30 transition-all"
+                    className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all"
                     title="缩小"
                   >
                     <ZoomOut className="w-4 h-4" />
                   </button>
                   <button
                     onClick={handleResetZoom}
-                    className="px-2 py-1 rounded-lg text-xs text-[var(--warm-wood)]/60 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5 transition-all min-w-[3rem] text-center"
+                    className="px-2 py-1 rounded-lg text-xs text-white/60 hover:text-white hover:bg-white/10 transition-all min-w-[3rem] text-center"
                     title="重置缩放"
                   >
                     {Math.round(zoom * 100)}%
@@ -263,18 +263,18 @@ export function PTCFloatingPanel({
                   <button
                     onClick={handleZoomIn}
                     disabled={zoomIndex === ZOOM_LEVELS.length - 1}
-                    className="p-1.5 rounded-lg text-[var(--warm-wood)]/50 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5 disabled:opacity-30 transition-all"
+                    className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all"
                     title="放大"
                   >
                     <ZoomIn className="w-4 h-4" />
                   </button>
 
-                  <div className="w-px h-5 bg-[var(--warm-wood)]/10 mx-1" />
+                  <div className="w-px h-5 bg-white/10 mx-1" />
 
                   {/* 全屏切换 */}
                   <button
                     onClick={toggleFullscreen}
-                    className="p-1.5 rounded-lg text-[var(--warm-wood)]/50 hover:text-[var(--warm-wood)] hover:bg-[var(--warm-wood)]/5 transition-all"
+                    className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
                     title={isFullscreen ? "退出全屏" : "全屏"}
                   >
                     {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -366,7 +366,7 @@ function MaterialContentViewer({
 }: MaterialContentViewerProps) {
   if (!material) {
     return (
-      <div className="text-center py-8 text-[var(--warm-wood)]/60">
+      <div className="text-center py-8 text-white/60">
         <p>材料不存在</p>
         <button
           onClick={onBack}
@@ -395,7 +395,7 @@ function MaterialContentViewer({
 
       <div className="flex items-center gap-2">
         <FileText className="w-5 h-5 text-[var(--morning-orange)]" />
-        <h3 className="text-base font-medium text-[var(--warm-wood)]">{material.title}</h3>
+        <h3 className="text-base font-medium text-white">{material.title}</h3>
         <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--morning-orange)]/10 text-[var(--morning-orange)]">
           {material.type}
         </span>
@@ -405,7 +405,7 @@ function MaterialContentViewer({
           </span>
         )}
         {material.layer === 'key' && (
-          <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--warm-wood)]/10 text-[var(--warm-wood)]/60">
+          <span className="text-xs px-1.5 py-0.5 rounded bg-white/10 text-white/60">
             关键
           </span>
         )}
@@ -413,7 +413,7 @@ function MaterialContentViewer({
 
       {/* 持有者信息 */}
       {npcName && (
-        <div className="flex items-center gap-1.5 text-xs text-[var(--warm-wood)]/60">
+        <div className="flex items-center gap-1.5 text-xs text-white/60">
           <User className="w-3.5 h-3.5" />
           <span>持有者：{npcName}</span>
         </div>
@@ -427,7 +427,7 @@ function MaterialContentViewer({
             <span className="font-medium">材料未获取</span>
           </div>
           {material.acquireHint && (
-            <p className="mt-1 text-xs text-[var(--warm-wood)]/70">
+            <p className="mt-1 text-xs text-white/70">
               提示：{material.acquireHint}
             </p>
           )}
@@ -436,17 +436,17 @@ function MaterialContentViewer({
 
       {/* 材料正文内容 */}
       {isUnlocked ? (
-        <div className="rounded-lg border border-[var(--warm-wood)]/10 bg-[var(--cream-white)]/80 p-4">
+        <div className="rounded-lg border border-white/10 bg-white/5 p-4">
           <div
-            className="prose prose-sm max-w-none text-[var(--warm-wood)]"
+            className="prose prose-sm prose-invert max-w-none text-white/90"
             dangerouslySetInnerHTML={{
               __html: renderMarkdown(material.content || '（材料内容为空）'),
             }}
           />
         </div>
       ) : (
-        <div className="rounded-lg border border-[var(--warm-wood)]/5 bg-[var(--cream-white)]/30 p-4 blur-sm select-none">
-          <p className="text-sm text-[var(--warm-wood)]/30">
+        <div className="rounded-lg border border-white/5 bg-white/5 p-4 blur-sm select-none">
+          <p className="text-sm text-white/30">
             需要先获取材料才能查看内容
           </p>
         </div>
@@ -458,7 +458,7 @@ function MaterialContentViewer({
           <p className="text-xs font-medium text-[var(--mint-green)] mb-1">关键要点</p>
           <ul className="space-y-0.5">
             {material.keyPoints.map((point, i) => (
-              <li key={i} className="text-xs text-[var(--warm-wood)]/70 flex items-start gap-1">
+              <li key={i} className="text-xs text-white/70 flex items-start gap-1">
                 <span className="text-[var(--mint-green)] mt-0.5">•</span>
                 {point}
               </li>

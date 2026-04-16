@@ -72,6 +72,8 @@ export interface NPCPromptParams {
   stateSyncText?: string;
   // ⭐ PTC 材料交付规则文本（PTC 场景专用）
   ptcMaterialDeliveryText?: string;
+  // ⭐ 在场角色信息（谁在场/谁离场）
+  presenceInfo?: string;
 }
 
 export function buildNPCPrompt(params: NPCPromptParams): string {
@@ -88,6 +90,7 @@ export function buildNPCPrompt(params: NPCPromptParams): string {
     characterRelations,
     stateSyncText,  // ⭐ 新增：状态同步文本
     ptcMaterialDeliveryText,  // ⭐ PTC 材料交付规则
+    presenceInfo,  // ⭐ 在场角色信息
   } = params;
   
   // 性格文本
@@ -163,8 +166,8 @@ export function buildNPCPrompt(params: NPCPromptParams): string {
     dialogueHistoryText,
     evaluationGuidanceText,
     memoryContextText: memoryContextText || '',
-    // ⭐ 新增：状态同步文本（让 NPC 知道其他角色的状态）
-    stateSyncText: [stateSyncText, ptcMaterialDeliveryText].filter(Boolean).join('\n\n'),
+    // ⭐ 新增：状态同步文本（让 NPC 知道其他角色的状态）+ PTC材料交付规则 + 在场信息
+    stateSyncText: [stateSyncText, ptcMaterialDeliveryText, presenceInfo].filter(Boolean).join('\n\n'),
     emotionStateText: emotionContextText,
     styleGuidanceText,
     // ⭐ 新增：RGC 约束和知识边界

@@ -775,7 +775,15 @@ export default function TrainingPage() {
       });
       
       if (!response.ok) {
-        throw new Error('触发场景开始失败');
+        // ⭐ 不抛异常，改为降级：跳过旁白，直接开始NPC对话
+        console.warn('场景开始API失败，跳过旁白直接开始');
+        setDialogueState(prev => ({
+          ...prev,
+          waitingForInput: true,
+          inputType: 'text',
+          isGenerating: false,
+        }));
+        return;
       }
       
       const data = await response.json();

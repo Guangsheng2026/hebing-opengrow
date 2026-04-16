@@ -646,6 +646,21 @@ export class TaskJudge {
       return this.judgeByEvaluation(task, evaluation);
     }
     
+    // ⭐⭐ 关键修复：无评估结果但发言轮次已足够（≥6轮），直接推进
+    // 避免 AI 评估失败导致剧情永远卡住
+    if (studentSpeakCount >= 6) {
+      return {
+        isCompleted: true,
+        isPassed: true,
+        progress: 65,
+        score: 65,
+        reasons: [`已完成 ${studentSpeakCount} 轮互动，满足推进条件`],
+        feedback: '互动充分，进入下一阶段！',
+        nextAction: 'advance',
+        newStatus: 'completed',
+      };
+    }
+    
     // 无评估结果，继续等待
     return {
       isCompleted: false,
@@ -745,7 +760,7 @@ export class TaskJudge {
       };
     }
     
-    const { overallScore, passed, strengths, improvements } = evaluation;
+    const { overallScore, passed, strengths, improvements, behaviorType } = evaluation;
     
     // 根据及格线判定
     // ⭐ 修复：completionCriteria.value 可能是布尔值 true，
@@ -755,19 +770,24 @@ export class TaskJudge {
     const passingScore = (criteriaValue !== undefined && criteriaValue !== true && criteriaValue !== false)
       ? Number(criteriaValue)
       : 60;
-    
+
     const isPassed = overallScore >= passingScore;
     
+    // ⭐⭐ 关键修复：负面行为（disruptive/avoidant）不推进
+    const isNegativeBehavior = behaviorType === 'disruptive' || behaviorType === 'avoidant';
+
     // 判定下一步
     let nextAction: TaskJudgmentResult['nextAction'];
     if (isPassed) {
       nextAction = 'advance';
+    } else if (isNegativeBehavior) {
+      nextAction = 'hint';  // 负面行为给提示，不推进
     } else if (overallScore >= passingScore * 0.7) {
       nextAction = 'hint';  // 接近通过，给提示
     } else {
       nextAction = 'continue';  // 继续努力
     }
-    
+
     return {
       isCompleted: isPassed,
       isPassed,
