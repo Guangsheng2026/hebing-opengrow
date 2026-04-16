@@ -35,11 +35,6 @@ export async function GET(request: NextRequest) {
       return getClassroomList(role, userId);
     }
 
-    // 按作者查询（openmaic 页面使用）
-    if (userId) {
-      return getClassroomListByAuthor(userId);
-    }
-
     return NextResponse.json(
       { success: false, error: '缺少参数' },
       { status: 400 }
@@ -172,32 +167,5 @@ async function getClassroomList(role: string, userId?: string | null) {
   return NextResponse.json({
     success: true,
     classrooms: [],
-  });
-}
-
-/**
- * 按作者查询课堂列表（openmaic 页面使用，返回 stage + scenes 数据）
- */
-async function getClassroomListByAuthor(authorId: string) {
-  const client_db = getSupabaseClient();
-
-  const { data, error } = await client_db
-    .from('classrooms')
-    .select('id, title, stage, scenes, status, author_id, created_at, updated_at')
-    .eq('author_id', authorId)
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (error) {
-    console.error('按作者查询课堂列表失败:', error);
-    return NextResponse.json({
-      success: true,
-      classrooms: [],
-    });
-  }
-
-  return NextResponse.json({
-    success: true,
-    classrooms: data || [],
   });
 }
