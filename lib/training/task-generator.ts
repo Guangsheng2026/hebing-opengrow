@@ -105,14 +105,14 @@ export interface TaskGenerationConfig {
 // ============================================
 
 const RGC_TASK_TYPES: Record<string, TaskType[]> = {
-  'R1_G1': ['operation', 'analysis'],
-  'R1_G3': ['discussion', 'operation'],
-  'R1_G4': ['operation', 'discussion'],
+  'R1_G1': ['discussion', 'analysis'],       // 原 operation → discussion（学生只能对话）
+  'R1_G3': ['discussion', 'input'],          // 原 operation → input
+  'R1_G4': ['input', 'discussion'],          // 原 operation → input
   'R2_G2': ['choice', 'analysis'],
   'R2_G3': ['discussion', 'choice'],
   'R2_G5': ['choice', 'discussion'],
   'R3_G2': ['analysis', 'choice'],
-  'R4_G4': ['operation', 'analysis'],
+  'R4_G4': ['input', 'analysis'],            // 原 operation → input
 };
 
 // ============================================
@@ -603,10 +603,12 @@ function convertAITasksToTrainingTasks(
   config?: Partial<TaskGenerationConfig>,
 ): TrainingTask[] {
   return aiTasks.map((aiTask, index) => {
-    const validTypes = ['choice', 'discussion', 'input', 'operation', 'analysis'] as const;
-    const taskType = validTypes.includes(aiTask.type as typeof validTypes[number])
+    const validTypes = ['choice', 'discussion', 'input', 'analysis'] as const;
+    // operation 类型降级为 discussion（学生只能打字对话）
+    let taskType = validTypes.includes(aiTask.type as typeof validTypes[number])
       ? aiTask.type as TaskType
       : 'discussion';
+    if (aiTask.type === 'operation') taskType = 'discussion';
     
     const status: TaskStatus = index === 0 ? 'available' : 'locked';
     
@@ -640,7 +642,7 @@ function convertAITasksToTrainingTasks(
         minContributions: 2,
       } as DiscussionTaskConfig;
     } else {
-      // operation / analysis → use discussion as fallback
+      // analysis / operation(已弃用) → use discussion as fallback
       taskConfig = {
         type: 'discussion',
         topic: aiTask.description,

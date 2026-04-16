@@ -408,10 +408,12 @@ function adaptPTCTaskConfig(task: PTC_TaskDef): TrainingTask['config'] {
         minContributions: 3,
       };
     case 'operation':
+      // ⚠️ operation 类型已弃用，降级为 discussion（学生只能打字对话）
       return {
-        type: 'operation',
-        instructions: task.description,
-        target: task.objective,
+        type: 'discussion',
+        topic: task.description,
+        keyPoints: task.keyPoints,
+        minContributions: 3,
       };
     case 'analysis':
       return {

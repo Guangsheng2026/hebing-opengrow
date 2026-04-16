@@ -217,7 +217,7 @@ export function shouldGenerateProps(
   // 检查任务是否需要交互
   const interactiveTasks = tasks.filter(t =>
     t.type === 'choice' ||
-    t.type === 'operation' ||
+    t.type === 'discussion' ||
     t.type.includes('simulat')
   );
 

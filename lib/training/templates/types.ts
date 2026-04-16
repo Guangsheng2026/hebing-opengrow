@@ -152,7 +152,7 @@ export interface TaskPhaseTemplate extends TemplateBase {
   framework: {
     titleTemplate: string;
     descriptionTemplate: string;
-    type: 'discussion' | 'analysis' | 'choice' | 'operation';
+    type: 'discussion' | 'analysis' | 'choice' | 'operation'; // operation 已弃用，降级为 discussion
     
     // 完成标准模板
     completionCriteriaTemplate: string;

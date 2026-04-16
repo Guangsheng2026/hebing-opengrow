@@ -230,7 +230,7 @@ interface AICompleteOutput {
   tasks: Array<{
     title: string;
     description: string;
-    type: 'choice' | 'input' | 'discussion' | 'operation' | 'analysis';
+    type: 'choice' | 'input' | 'discussion' | 'analysis';
     objective: string;
     keyPoints: string[];
     successConditions: string[];
@@ -383,7 +383,9 @@ async function tryAIGeneration(
     const taskCount = request.taskCount || 4;
 
     const systemPrompt = `你是一个实训场景设计专家。请根据用户需求，一次性设计出完整的实训场景。
-输出严格的 JSON 格式，不要输出任何其他内容。`;
+输出严格的 JSON 格式，不要输出任何其他内容。
+
+⚠️ 交互边界约束：学生只能通过文字对话与NPC交流，无法操作任何系统/设备/软件。任务类型只能是 choice/input/discussion/analysis，不能是 operation。NPC不能要求学生"登录系统""使用工具""操作设备"。需要信息时由NPC口述，需要决策时让学生用语言表达。`;
 
     const userPrompt = `请设计以下实训场景：
 
@@ -454,7 +456,7 @@ async function tryAIGeneration(
     {
       "title": "任务标题",
       "description": "任务描述（100-200字）",
-      "type": "choice/input/discussion/operation/analysis",
+      "type": "choice/input/discussion/analysis",
       "objective": "任务目标",
       "keyPoints": ["要点1", "要点2"],
       "successConditions": ["成功条件1", "成功条件2"]
@@ -647,11 +649,11 @@ function buildTasksFromAI(
         maxLength: 5000,
       };
     } else if (taskType === 'operation') {
+      // ⚠️ operation 类型已弃用，降级为 discussion（学生只能打字对话）
       config = {
-        type: 'operation',
-        instructions: aiTask.description,
-        target: aiTask.keyPoints.join('、'),
-        expectedResult: aiTask.successConditions?.[0],
+        type: 'discussion',
+        topic: aiTask.description,
+        keyPoints: aiTask.keyPoints,
       };
     } else if (taskType === 'analysis') {
       config = {

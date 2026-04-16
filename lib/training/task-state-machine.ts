@@ -420,7 +420,8 @@ export class TaskJudge {
         return this.judgeInputTask(task, dialogues);
         
       case 'operation':
-        return this.judgeOperationTask(task, context);
+        // ⚠️ operation 类型已弃用，降级为 discussion 判断
+        return this.judgeDiscussionTask(task, context);
         
       case 'analysis':
       case 'design':

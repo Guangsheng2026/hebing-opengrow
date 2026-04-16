@@ -91,7 +91,7 @@ interface PTC_AIOutput {
   tasks: Array<{
     title: string;
     description: string;
-    type: 'choice' | 'input' | 'discussion' | 'operation' | 'analysis';
+    type: 'choice' | 'input' | 'discussion' | 'analysis';
     objective: string;
     keyPoints: string[];
     sequence: number;
@@ -219,12 +219,16 @@ async function tryPTCAIGeneration(
 3. 材料是真实的——合同、报表、政策，有具体条款
 4. 任务有明确的达成/失败标准
 5. 信息差创造张力
+6. ⚠️ **学生只能通过文字对话与NPC交流**——学生无法操作任何系统、设备、软件，不能登录平台、不能操作仪器、不能点击按钮。所有交互都是通过对话完成的
 
 禁止：
 - 禁止空话："通用""相关专业""实训"
 - 禁止角色写成"XX领域的XX"
 - 禁止任务写成"学习XX知识"
 - 图片禁止外国人、外国文字、外国地标
+- ⚠️ 禁止设计要求学生操作系统/设备/软件的任务——任务类型只能是 discussion/choice/input/analysis
+- ⚠️ 禁止NPC要求学生"登录XX系统""使用XX工具""操作XX设备""打开XX界面"
+- ⚠️ 需要信息时由NPC口述，需要决策时让学生用语言表达
 
 ⚠️ 内容安全（违反会被审核拦截导致输出截断！）：
 - 禁止脏话、粗口、侮辱性用语、歧视性语言
@@ -270,7 +274,7 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
   "scene": {"title":"具体场景标题","background":"背景(≤200字，交代来龙去脉)","time":"时间","location":"地点","atmosphere":"氛围"},
   "characters": [{"name":"中文姓名","roleTitle":"职务","roleType":"stakeholder/expert/collaborator/mentor","gender":"male/female(必填)","description":"人物描述(≤100字，背景/立场/关系，驱动NPC行为)","personality":"性格(≤40字，关键词+具体表现)","goal":"诉求(≤40字)","speakingStyle":"说话风格(≤30字)","initialEmotion":"情绪(≤10字)","initialExpression":"表情(≤10字，如：皱眉、板脸、冷笑，必填)","portraitPrompt":"中国人立绘(≤50字，必含表情，上半身腰以下到头顶，平视正面，头部在上三分之一处，9:16竖版)","exclusiveKnowledge":["关键信息"],"unknownTopics":["不知道的"],"bottomLine":"底线(≤30字)","heldMaterialIds":["material-key-X"],"materialDeliveryRules":[{"materialId":"material-key-X","deliveryCondition":"条件","deliveryDialogue":"台词(≤40字，符合NPC性格)"}]}],
   "materials": [{"id":"material-basic-1","title":"材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要(≤30字，完整内容后续生成)","keyPoints":["要点"],"layer":"basic","heldByNPC":null,"acquireCondition":null,"acquireHint":null},{"id":"material-key-1","title":"关键材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要(≤30字)","keyPoints":["要点"],"layer":"key","heldByNPC":"NPC姓名","acquireCondition":"获取条件","acquireHint":"获取提示"}],
-  "tasks": [{"title":"任务标题","description":"任务描述(≤80字，具体说明学生该做什么)","type":"discussion/choice/input/operation/analysis","objective":"目标","keyPoints":["要点"],"sequence":1,"requiredMaterials":["material-basic-1"],"passScore":60,"passConditions":[{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],"successConditions":["成功条件"],"failureConditions":["失败条件"],"scoringDimensions":[{"name":"专业知识","maxScore":40,"weight":0.4},{"name":"沟通能力","maxScore":30,"weight":0.3},{"name":"问题解决","maxScore":30,"weight":0.3}],"assessesCapabilities":[{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]}]
+  "tasks": [{"title":"任务标题","description":"任务描述(≤80字，具体说明学生该做什么)","type":"discussion/choice/input/analysis","objective":"目标","keyPoints":["要点"],"sequence":1,"requiredMaterials":["material-basic-1"],"passScore":60,"passConditions":[{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],"successConditions":["成功条件"],"failureConditions":["失败条件"],"scoringDimensions":[{"name":"专业知识","maxScore":40,"weight":0.4},{"name":"沟通能力","maxScore":30,"weight":0.3},{"name":"问题解决","maxScore":30,"weight":0.3}],"assessesCapabilities":[{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]}]
 }
 
 注意：不要输出scoring和imagePrompts！gender和initialExpression必填！

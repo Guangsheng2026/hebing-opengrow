@@ -168,7 +168,7 @@ export interface PTC_TaskDef {
   title: string;
   /** 任务描述 */
   description: string;
-  /** 任务类型 */
+  /** 任务类型（⚠️ operation 已弃用，会降级为 discussion） */
   type: 'choice' | 'input' | 'discussion' | 'operation' | 'analysis';
   /** 任务目标 */
   objective: string;

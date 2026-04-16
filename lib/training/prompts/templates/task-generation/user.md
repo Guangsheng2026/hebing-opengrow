@@ -36,7 +36,7 @@
     "id": "task-1",
     "title": "任务标题（具体、有场景感，不要用'核心任务1'这种占位标题）",
     "description": "任务描述（2-3句话，说明学生需要做什么）",
-    "type": "choice | discussion | input | operation | analysis",
+    "type": "choice | discussion | input | analysis",
     "positioning": {
       "sequence": 0,
       "type": "opening | core | checkpoint | summary"
