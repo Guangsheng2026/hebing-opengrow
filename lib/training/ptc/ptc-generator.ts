@@ -619,16 +619,39 @@ function buildPTCSceneFromRules(
       : 'collaborator';
 
     // 根据角色名和用户输入生成具体描述
+    // roleTitle 是从 inferPTCRoles 推断出的，已经匹配用户输入
     const roleDescriptions: Record<string, string> = {
-      '采购经理': '负责公司采购决策，掌握供应商信息和定价权',
-      '采购助理': '协助采购经理处理日常采购事务，了解具体数据',
+      // 通用角色
       '部门经理': '负责部门整体运营，关注合规和团队管理',
       '业务主管': '负责具体业务执行，有自己的利益诉求和立场',
       '指导老师': '有丰富的行业经验，会提供专业建议但也可能设置挑战',
       '服务对象': '有明确的需求和期望，对服务质量有较高要求',
       '业务助理': '熟悉业务流程和数据，是信息获取的关键人物',
+      '上级领导': '对工作结果有最终决定权，关注执行质量和效率',
+      '下属员工': '需要被管理和指导，有自己的想法和诉求',
+      '利益相关方': '对事件结果有直接利害关系，立场明确',
+      // 销售场景
+      '销售员': '有自己的客户和业绩目标，会维护自身利益',
+      '客户': '对产品和服务有明确需求，关注自身利益',
+      '客户代表': '代表客户方利益，关注服务质量和价格',
+      '销售同事': '同为销售人员，可能存在竞争关系',
+      // 医疗场景
+      '患者': '有健康问题需要解决，期望得到专业治疗',
+      '主治医生': '医疗团队核心，负责诊断和治疗方案',
+      '护士': '负责护理操作和患者沟通，了解患者状况',
+      '家属': '关心患者健康，可能有焦虑情绪需要安抚',
+      // 法律场景
+      '法官': '公正审判，关注法律程序和证据',
+      '律师': '维护当事人权益，善于辩论和举证',
+      '对方律师': '代表对方当事人，会提出反对意见',
+      // 教育场景
+      '面试官': '评估候选人能力，会提出挑战性问题',
+      'HR经理': '关注综合素质和团队匹配度',
+      '应聘者': '展示自己能力，争取职位',
+      '学生': '学习知识，需要引导和激励',
     };
-    const desc = roleDescriptions[role.roleTitle] || `${domain}领域的${role.roleTitle}，在场景中有明确的利益和立场`;
+    const desc = roleDescriptions[role.roleTitle] || 
+      `${domain}领域的${role.roleTitle}，${userText ? '在当前场景中' + (role.roleType === 'stakeholder' ? '有直接利益关系和明确立场' : '配合推动事情进展') : '在场景中有明确的利益和立场'}`;
 
     return {
       id: `npc-${idx + 1}`,
@@ -763,7 +786,7 @@ function buildPTCSceneFromRules(
 
   // 场景背景从用户输入推断
   const sceneBackground = userText
-    ? `你${userText}。现在你需要面对相关各方，了解情况、收集信息、协调沟通，最终妥善解决问题。`
+    ? `${userText}。你是${demand.studentRole || '负责人'}，需要面对相关各方，了解情况、收集信息、协调沟通，最终妥善解决问题。`
     : `${domain}专业实训环境，配备了完整的实践工具和资料`;
 
   const sceneLocation = isManagement ? `${domain}办公室` :
@@ -783,7 +806,7 @@ function buildPTCSceneFromRules(
       name: demand.studentRole || '学员',
       roleTitle: demand.studentRoleTitle || '学员',
       description: userText
-        ? `你是${demand.studentRole || '相关人员'}，${userText}`
+        ? `你是${demand.studentRole || '相关人员'}，${userText.replace(/学生作为|作为/g, '').replace(demand.studentRole, '').replace(/^[，。、！？\s,]+/, '') || '需要处理当前场景中的问题'}`
         : `${domain}领域学员，通过实训提升专业能力`,
       goal: userText ? `妥善处理当前情况，达成各方满意的结果` : '完成实训任务',
     },

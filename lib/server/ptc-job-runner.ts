@@ -28,6 +28,175 @@ import { createTrainingImageGenerator, generateCoverImage, type CoverGenerationP
 import { AgentDeriver } from '@/lib/training/templates/agent-derivation';
 import { getSupabaseClient } from '@/storage/database';
 import { generatePropsCommands, type PropPlanningRequest } from '@/lib/training/prop-generator-v2';
+
+// ============================================
+// PTC 专属：从用户原始输入推断角色
+// ============================================
+// demandAnalyzer 的关键词匹配太粗糙，不理解语义。
+// 例如 "销售团队负责人调节两个销售争抢客户" 会被匹配为：
+//   学生角色="销售员" → NPC="采购经理,采购助理"（完全错误）
+// 正确应该是：
+//   学生角色="销售团队负责人" → NPC="销售员A,销售员B"
+// 所以 PTC 流程用专门的语义推断函数。
+
+interface PTCRoleInference {
+  studentRole: string;
+  studentRoleTitle: string;
+  npcRoles: { name: string; roleTitle: string; roleType: 'stakeholder' | 'expert' | 'collaborator' | 'mentor' }[];
+}
+
+/**
+ * 从用户输入推断 PTC 场景中的学生角色和 NPC 角色
+ * 优先从用户输入中直接提取，而不是通过关键词映射表
+ */
+function inferPTCRoles(userInput: string, fallbackUserRole?: string): PTCRoleInference {
+  const text = userInput;
+  
+  // ---- 1. 推断学生角色 ----
+  let studentRole = '';
+  let studentRoleTitle = '';
+  
+  // 直接从输入中提取"作为XXX"
+  const asRoleMatch = text.match(/作为\s*([^\s，。、！？,]{2,10})/);
+  if (asRoleMatch) {
+    studentRole = asRoleMatch[1];
+    studentRoleTitle = asRoleMatch[1];
+  }
+  
+  // 如果没有"作为"，从其他模式提取
+  if (!studentRole) {
+    // "你是/扮演XXX"
+    const youAreMatch = text.match(/(?:你是|扮演)\s*([^\s，。、！？,]{2,10})/);
+    if (youAreMatch) {
+      studentRole = youAreMatch[1];
+      studentRoleTitle = youAreMatch[1];
+    }
+  }
+  
+  // 从常见身份词推断
+  if (!studentRole) {
+    const identityPatterns: [RegExp, string][] = [
+      [/负责人|主管|经理|总监/, '团队负责人'],
+      [/领导|管理者|管理层/, '管理者'],
+      [/调解员|仲裁员/, '调解员'],
+      [/教师|老师|讲师/, '教师'],
+      [/医生|医师/, '医生'],
+      [/护士/, '护士'],
+      [/律师/, '律师'],
+      [/法官/, '法官'],
+      [/项目经理/, '项目经理'],
+    ];
+    for (const [pattern, role] of identityPatterns) {
+      if (pattern.test(text)) {
+        studentRole = role;
+        studentRoleTitle = role;
+        break;
+      }
+    }
+  }
+  
+  // 兜底
+  if (!studentRole) {
+    studentRole = fallbackUserRole || '学员';
+    studentRoleTitle = fallbackUserRole || '学员';
+  }
+  
+  // ---- 2. 推断 NPC 角色 ----
+  // 核心逻辑：从用户输入中提取与场景相关的互动角色
+  // 不再用 STUDENT_ROLES → NPC_ROLES_BY_STUDENT 映射表
+  let npcRoles: PTCRoleInference['npcRoles'] = [];
+  
+  // 模式1："调节/处理/解决 XXX 之间的 YYY"
+  const conflictPattern = text.match(/(?:调节|调解|处理|解决|协调)\s*(?:两个|两个以上|多名|几位)?\s*([^\s，。、！？,]{1,8})\s*(?:争抢|争夺|纠纷|冲突|矛盾|争吵|争执|竞争|吵架|打架)/);
+  if (conflictPattern) {
+    const who = conflictPattern[1];
+    npcRoles = [
+      { name: `${who}甲`, roleTitle: who, roleType: 'stakeholder' },
+      { name: `${who}乙`, roleTitle: who, roleType: 'stakeholder' },
+    ];
+  }
+  
+  // 模式2："XXX与/和 YYY 的 ZZZ"
+  if (npcRoles.length === 0) {
+    const dualPattern = text.match(/([^\s，。、！？,]{1,8})\s*(?:与|和|跟)\s*([^\s，。、！？,]{1,8})\s*(?:的|之间)/);
+    if (dualPattern) {
+      npcRoles = [
+        { name: dualPattern[1], roleTitle: dualPattern[1], roleType: 'stakeholder' },
+        { name: dualPattern[2], roleTitle: dualPattern[2], roleType: 'collaborator' },
+      ];
+    }
+  }
+  
+  // 模式3：根据场景类型推断互动对象
+  if (npcRoles.length === 0) {
+    // 管理场景：上级/下属/同事
+    if (/管理|领导|负责|主管|经理|总监/.test(text) && !/销售|客户/.test(text)) {
+      npcRoles = [
+        { name: '上级领导', roleTitle: '上级领导', roleType: 'stakeholder' },
+        { name: '下属员工', roleTitle: '下属员工', roleType: 'collaborator' },
+      ];
+    }
+    // 销售+客户场景
+    else if (/销售|推销|业务/.test(text) && /客户|顾客|买方/.test(text)) {
+      npcRoles = [
+        { name: '客户代表', roleTitle: '客户', roleType: 'stakeholder' },
+        { name: '销售同事', roleTitle: '销售同事', roleType: 'collaborator' },
+      ];
+    }
+    // 销售内部场景（争抢/冲突/纠纷）
+    else if (/销售/.test(text) && /争抢|冲突|纠纷|矛盾|竞争/.test(text)) {
+      npcRoles = [
+        { name: '销售员甲', roleTitle: '销售员', roleType: 'stakeholder' },
+        { name: '销售员乙', roleTitle: '销售员', roleType: 'stakeholder' },
+      ];
+    }
+    // 护理场景
+    else if (/护士|护理|病房/.test(text)) {
+      npcRoles = [
+        { name: '患者', roleTitle: '患者', roleType: 'stakeholder' },
+        { name: '主治医生', roleTitle: '主治医生', roleType: 'expert' },
+      ];
+    }
+    // 医疗场景
+    else if (/医生|问诊|诊断|治疗/.test(text)) {
+      npcRoles = [
+        { name: '患者', roleTitle: '患者', roleType: 'stakeholder' },
+        { name: '护士', roleTitle: '护士', roleType: 'collaborator' },
+      ];
+    }
+    // 法庭场景
+    else if (/法庭|律师|辩护|诉讼|审判/.test(text)) {
+      npcRoles = [
+        { name: '法官', roleTitle: '法官', roleType: 'stakeholder' },
+        { name: '对方律师', roleTitle: '律师', roleType: 'collaborator' },
+      ];
+    }
+    // 面试场景
+    else if (/面试|招聘|应聘/.test(text)) {
+      npcRoles = [
+        { name: '面试官', roleTitle: '面试官', roleType: 'stakeholder' },
+        { name: 'HR经理', roleTitle: 'HR经理', roleType: 'collaborator' },
+      ];
+    }
+    // 客服场景
+    else if (/客服|售后|投诉|服务/.test(text)) {
+      npcRoles = [
+        { name: '客户', roleTitle: '客户', roleType: 'stakeholder' },
+        { name: '技术支持', roleTitle: '技术支持', roleType: 'collaborator' },
+      ];
+    }
+  }
+  
+  // 最终兜底：通用角色
+  if (npcRoles.length === 0) {
+    npcRoles = [
+      { name: '相关方甲', roleTitle: '利益相关方', roleType: 'stakeholder' },
+      { name: '相关方乙', roleTitle: '利益相关方', roleType: 'collaborator' },
+    ];
+  }
+  
+  return { studentRole, studentRoleTitle, npcRoles };
+}
 import { assignVoicesToCharacters } from '@/lib/training/tts-service';
 import { transformNPCCharacters, extractStudentInfo } from '@/lib/training/character-transformer';
 
@@ -76,21 +245,23 @@ export async function executePTCTrainingJob(
 
     // 直接从需求分析构建 PTC_DemandOutput，不经过 RGC
     const userInput = input.topic || '';
+    
+    // ⭐ PTC 核心：从用户原始输入推断角色，不依赖 demandAnalysis 的关键词匹配
+    // demandAnalyzer 的关键词匹配太粗糙（"销售"→"销售员"→NPC:"采购经理"），
+    // 完全不理解语义（用户说"销售团队负责人调节销售争抢"应推断为"负责人+两个销售员"）
+    const { studentRole, studentRoleTitle, npcRoles } = inferPTCRoles(userInput, input.userRole);
+    
     const demandOutput = {
       domain: demandAnalysis.majorTag || input.majorTag || '通用实训',
-      studentRole: demandAnalysis.studentRole || input.userRole || '学员',
-      studentRoleTitle: demandAnalysis.studentRole || input.userRole || '学员',
+      studentRole,
+      studentRoleTitle,
       objectives: demandAnalysis.factListFrame?.coreInfo?.professionalKnowledge?.length
         ? demandAnalysis.factListFrame.coreInfo.professionalKnowledge
         : [userInput].filter(Boolean),
       focusPoints: (demandAnalysis.parsedIntent?.sceneKeywords || []).length > 0
         ? demandAnalysis.parsedIntent!.sceneKeywords
         : [userInput].filter(Boolean),
-      npcRoles: (demandAnalysis.npcRoles || []).map((role: string, idx: number) => ({
-        name: role,
-        roleTitle: role,
-        roleType: idx === 0 ? 'stakeholder' : 'collaborator' as const,
-      })),
+      npcRoles,
       difficulty: (demandAnalysis.parsedIntent?.difficulty || 'medium') as 'easy' | 'medium' | 'hard',
       requireImages: true as const,
       confidence: demandAnalysis.parsedIntent?.confidence || 0.5,
