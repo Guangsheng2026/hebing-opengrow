@@ -23,6 +23,7 @@ import {
 } from '@/lib/training/types';
 import type { CapabilityEvaluationReport } from '@/lib/capability-model/types';
 import { PTCMaterialsContainer } from '@/components/training/ptc-materials-container';
+import { PTCFloatingPanel } from '@/components/training/ptc-floating-panel';
 import { PTCTaskPanel } from '@/components/training/ptc-task-panel';
 import { PTCScoringDisplay } from '@/components/training/ptc-scoring-display';
 import type { PTC_ValidatedScene, PTC_RuntimeConfig } from '@/lib/training/ptc/ptc-types';
@@ -133,8 +134,6 @@ export default function TrainingPage() {
   const [ptcScene, setPtcScene] = useState<PTC_ValidatedScene | null>(null);
   const [ptcRuntime, setPtcRuntime] = useState<PTC_RuntimeConfig | null>(null);
   const [unlockedMaterialIds, setUnlockedMaterialIds] = useState<string[]>([]);
-  const [showPTCTaskPanel, setShowPTCTaskPanel] = useState(false);
-  const [showPtcMaterials, setShowPtcMaterials] = useState(false);
 
   // 是否为 PTC 场景
   const isPtcScenario = !!(scenario?.ptcData?.validatedScene);
@@ -1877,67 +1876,19 @@ export default function TrainingPage() {
             onToolUse={handleToolUse}
           />
           
-          {/* ⭐⭐ PTC-Agent 侧边面板：材料 + 任务 + 评分 */}
+          {/* ⭐⭐ PTC-Agent 浮动面板：材料 + 任务 + 评分 */}
           {isPtcScenario && ptcScene && (
-            <div className="fixed right-0 top-16 bottom-0 w-80 z-20 flex flex-col gap-2 p-2 overflow-y-auto bg-background/95 backdrop-blur-sm border-l border-border">
-              {/* 材料分层面板 */}
-              <div className="rounded-lg border border-border bg-card p-2">
-                <div className="flex items-center justify-between mb-1">
-                  <h3 className="text-sm font-semibold text-foreground">材料库</h3>
-                  <button 
-                    onClick={() => setShowPtcMaterials(!showPtcMaterials)}
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    {showPtcMaterials ? '收起' : '展开'}
-                  </button>
-                </div>
-                {showPtcMaterials && (
-                  <PTCMaterialsContainer
-                    materials={ptcScene.materials}
-                    unlockRules={ptcRuntime?.materialUnlockRules}
-                    acquiredMaterialIds={new Set(unlockedMaterialIds)}
-                    npcNameMap={Object.fromEntries(
-                      ptcScene.characters.map(c => [c.id, c.name])
-                    )}
-                    onMaterialClick={(materialId: string) => {
-                      setActiveToolId(materialId);
-                    }}
-                  />
-                )}
-              </div>
-              
-              {/* 量化任务面板 */}
-              <div className="rounded-lg border border-border bg-card p-2">
-                <div className="flex items-center justify-between mb-1">
-                  <h3 className="text-sm font-semibold text-foreground">任务进度</h3>
-                  <button 
-                    onClick={() => setShowPTCTaskPanel(!showPTCTaskPanel)}
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    {showPTCTaskPanel ? '收起' : '展开'}
-                  </button>
-                </div>
-                {showPTCTaskPanel && ptcRuntime && (
-                  <PTCTaskPanel
-                    tasks={ptcScene.tasks}
-                    currentTaskIndex={scenario?.currentTaskIndex || 0}
-                    acquiredMaterialIds={new Set(unlockedMaterialIds)}
-                    progressMonitors={ptcRuntime.taskProgressMonitors}
-                  />
-                )}
-              </div>
-              
-              {/* 评分展示 */}
-              {isScenarioCompleted && ptcScene.scoring && (
-                <div className="rounded-lg border border-border bg-card p-2">
-                  <PTCScoringDisplay
-                    scoringEngine={ptcRuntime?.scoringEngine}
-                    scoringDef={ptcScene.scoring}
-                    currentScore={finalScore}
-                  />
-                </div>
-              )}
-            </div>
+            <PTCFloatingPanel
+              ptcScene={ptcScene}
+              ptcRuntime={ptcRuntime}
+              unlockedMaterialIds={unlockedMaterialIds}
+              onMaterialClick={(materialId: string) => {
+                setActiveToolId(materialId);
+              }}
+              currentTaskIndex={scenario?.currentTaskIndex || 0}
+              isScenarioCompleted={isScenarioCompleted}
+              finalScore={finalScore}
+            />
           )}
           
           {/* ⭐ 工具面板（NPC 通过 tool_open 动作触发，渲染真正的交互界面） */}
