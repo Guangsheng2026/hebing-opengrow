@@ -155,9 +155,9 @@ export interface PTCGenerateOptions {
  * 生成 PTC 场景
  */
 export async function generatePTCScene(
-  options: PTCGenerateOptions,
+  options: PTCGenerateOptions & { userInput?: string },
 ): Promise<{ scene: PTC_RawScene; generationMode: 'ai' | 'rule' }> {
-  const { demandOutput, demandAnalysis, taskCount = 4, customHeaders } = options;
+  const { demandOutput, demandAnalysis, taskCount = 4, customHeaders, userInput } = options;
   const startTime = Date.now();
 
   log.info('[PTC Generator] 开始生成', { domain: demandOutput.domain });
@@ -178,7 +178,7 @@ export async function generatePTCScene(
 
   // Step 2: AI 失败 → 规则引擎兜底（纯逻辑构建，不依赖 RGC）
   log.info('[PTC Generator] AI 生成失败，使用规则引擎兜底');
-  const scene = buildPTCSceneFromRules(demandOutput, taskCount);
+  const scene = buildPTCSceneFromRules(demandOutput, taskCount, userInput);
   log.info('[PTC Generator] 规则引擎生成完成', {
     characterCount: scene.characters.length,
     taskCount: scene.tasks.length,
@@ -385,16 +385,29 @@ imagePrompts 必须包含：
 6. 生成 2-3 个 NPC，每个 NPC 至少持有 1 个 key 材料
 7. 材料内容必须具体可用，不能是空话`;
 
-    const result = await callLLM(
-      {
-        model: resolved.model,
-        system: systemPrompt,
-        prompt: userPrompt,
-        maxOutputTokens: 16384,
-      },
-      'ptc-scenario-generation',
-      { retries: 1 },
-    );
+    const LLM_TIMEOUT_MS = 60_000; // 60 秒超时
+
+    let result;
+    try {
+      result = await Promise.race([
+        callLLM(
+          {
+            model: resolved.model,
+            system: systemPrompt,
+            prompt: userPrompt,
+            maxOutputTokens: 16384,
+          },
+          'ptc-scenario-generation',
+          { retries: 1 },
+        ),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('PTC LLM generation timeout after 2min')), LLM_TIMEOUT_MS)
+        ),
+      ]);
+    } catch (llmError: any) {
+      log.warn('[PTC AI] LLM 调用失败或超时，走兜底', { error: llmError?.message });
+      return null;
+    }
 
     let text = result.text.trim();
     if (text.startsWith('```json')) text = text.slice(7);
@@ -544,6 +557,7 @@ function buildPTCSceneFromAI(ai: PTC_AIOutput, demand: PTC_DemandOutput): PTC_Ra
 function buildPTCSceneFromRules(
   demand: PTC_DemandOutput,
   taskCount: number,
+  userInput?: string,
 ): PTC_RawScene {
   // ---- 角色 ----
   const npcRoles = demand.npcRoles.length > 0
@@ -683,7 +697,7 @@ function buildPTCSceneFromRules(
 
   return {
     scene: {
-      title: `${demand.domain}实训场景`,
+      title: userInput || `${demand.domain}实训场景`,
       background: `${demand.domain}专业实训环境，配备了完整的实践工具和资料`,
       time: '工作日 上午 9:00',
       location: `${demand.domain}实训中心`,
