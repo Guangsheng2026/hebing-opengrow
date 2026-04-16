@@ -209,105 +209,47 @@ async function tryPTCAIGeneration(
 
     const LLM_TIMEOUT_MS = 120_000;
 
-    // ---------- 阶段1：生成场景骨架（不含材料 content） ----------
+    // ---------- 阶段1：生成场景骨架（精简格式，避免截断） ----------
     const skeletonSystemPrompt = `你是资深实训场景设计师。根据用户需求设计沉浸式角色扮演实训场景。
 
 核心原则：
 1. 场景必须源于真实职场，不要抽象的"实训环境"
 2. NPC必须是真人——有姓名、性格、立场、诉求、秘密
 3. 材料必须是真实的——合同、报表、政策文件，有具体数字和条款
-4. 任务必须有明确的达成/失败标准——不是"展示沟通能力"，而是"在XX分钟内说服XX接受XX方案"
+4. 任务必须有明确的达成/失败标准
 5. 信息差创造张力——关键信息分布在不同NPC手中
 
-禁止：
-- 禁止"通用"、"实训"、"相关专业"等空话
-- 禁止角色描述写成"XX领域的XX，与学生互动"
-- 禁止任务描述写成"学习XX知识"
-- 禁止图片出现外国人、外国文字、外国地标
+禁止：空话、"通用"、"相关专业"、角色写成"XX领域的XX"、任务写成"学习XX知识"
+图片禁止出现外国人、外国文字、外国地标
 
-输出要求：
-1. 只输出JSON，不要解释文字
-2. 材料的content字段暂时只写1句话摘要（后续会单独生成完整内容）
-3. 每个任务2-3个passConditions`;
+关键：输出必须完整JSON，不要写太长，宁简勿断！
+- description/personality 等文字字段控制在50字以内
+- 每个任务2个passConditions即可
+- scoring/imagePrompts 不需要输出，后续自动生成`;
 
-    const skeletonUserPrompt = `用户需求：${userInput || demand.objectives.join('、') || demand.domain}
+    const skeletonUserPrompt = `需求：${userInput || demand.objectives.join('、') || demand.domain}
 ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${demand.studentRole}` : ''}
 领域：${demand.domain} | 难度：${demand.difficulty} | 任务数：${taskCount}
 
-输出JSON格式：
+输出JSON（不要输出其他文字）：
 {
   "sceneType": "场景类型",
   "difficulty": "easy/medium/hard",
-  "studentRole": {
-    "name": "姓名", "roleTitle": "职务", "description": "角色描述",
-    "goal": "核心目标", "gender": "male/female"
-  },
-  "scene": {
-    "title": "具体场景标题",
-    "background": "场景背景(150-200字，交代来龙去脉)",
-    "time": "具体时间", "location": "具体地点", "atmosphere": "氛围"
-  },
-  "characters": [{
-    "name": "真实中文姓名", "roleTitle": "具体职务",
-    "roleType": "stakeholder/expert/collaborator/mentor",
-    "gender": "male/female",
-    "description": "80-120字人物描述",
-    "personality": "性格关键词+具体表现",
-    "goal": "个人诉求", "speakingStyle": "说话风格",
-    "initialEmotion": "初始情绪",
-    "portraitPrompt": "中国人立绘中文提示词(年龄/发型/穿着/表情)，统一规格：腰际以下到头部的上半身，平视正面直面镜头，头部在上三分之一处，9:16竖版",
-    "exclusiveKnowledge": ["知道的关键信息"], "unknownTopics": ["不知道的事"],
-    "bottomLine": "不让步的底线",
-    "heldMaterialIds": ["material-key-X"],
-    "materialDeliveryRules": [{"materialId":"material-key-X","deliveryCondition":"交付条件","deliveryDialogue":"交付台词"}]
-  }],
-  "materials": [{
-    "id": "material-basic-1", "title": "材料标题",
-    "type": "文档/合同/政策/表格/报告/邮件",
-    "content": "一句话摘要（完整内容后续生成）",
-    "keyPoints": ["要点1"], "layer": "basic",
-    "heldByNPC": null, "acquireCondition": null, "acquireHint": null
-  },{
-    "id": "material-key-1", "title": "关键材料标题",
-    "type": "文档/合同/政策/表格/报告/邮件",
-    "content": "一句话摘要（完整内容后续生成）",
-    "keyPoints": ["要点1"], "layer": "key",
-    "heldByNPC": "NPC姓名", "acquireCondition": "获取条件", "acquireHint": "获取提示"
-  }],
-  "tasks": [{
-    "title": "具体任务标题", "description": "任务描述(80-120字)",
-    "type": "discussion/choice/input/operation/analysis",
-    "objective": "任务目标", "keyPoints": ["要点"],
-    "sequence": 1, "requiredMaterials": ["material-basic-1"],
-    "passScore": 60,
-    "passConditions": [{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],
-    "successConditions": ["成功条件"], "failureConditions": ["失败条件"],
-    "scoringDimensions": [{"name":"专业知识","description":"描述","maxScore":40,"weight":0.4},{"name":"沟通能力","description":"描述","maxScore":30,"weight":0.3},{"name":"问题解决","description":"描述","maxScore":30,"weight":0.3}],
-    "assessesCapabilities": [{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]
-  }],
-  "scoring": {
-    "knowledgePoints": ["知识点1","知识点2","知识点3"],
-    "capabilityDimensions": [
-      {"dimensionId":"practical_operation","dimensionName":"实践操作能力","weight":0.35,"maxScore":100,"passingScore":60},
-      {"dimensionId":"communication","dimensionName":"沟通表达能力","weight":0.35,"maxScore":100,"passingScore":60},
-      {"dimensionId":"problem_solving","dimensionName":"问题解决能力","weight":0.3,"maxScore":100,"passingScore":60}
-    ],
-    "totalPassingScore": 60,
-    "gradeThresholds": {"excellent":85,"good":75,"pass":60}
-  },
-  "imagePrompts": {
-    "cover": "封面图中文提示词(中国现代场景,16:9)",
-    "venue": "场地中文提示词(中国现代场景,16:9)",
-    "portraits": [{"characterName":"NPC姓名","prompt":"中国人立绘中文提示词(9:16竖版,上半身腰以下到头顶,平视正面,头部在上三分之一处)"}]
-  }
-}`;
+  "studentRole": {"name":"姓名","roleTitle":"职务","description":"角色描述(50字内)","goal":"核心目标","gender":"male/female"},
+  "scene": {"title":"具体场景标题","background":"背景(100字)","time":"时间","location":"地点","atmosphere":"氛围"},
+  "characters": [{"name":"中文姓名","roleTitle":"职务","roleType":"stakeholder/expert/collaborator/mentor","gender":"male/female","description":"人物描述(50字内)","personality":"性格关键词","goal":"个人诉求","speakingStyle":"说话风格","initialEmotion":"情绪","portraitPrompt":"中国人立绘提示词(年龄/发型/穿着/表情,上半身腰以下到头顶,平视正面,头部在上三分之一处,9:16竖版)","exclusiveKnowledge":["关键信息"],"unknownTopics":["不知道的"],"bottomLine":"底线","heldMaterialIds":["material-key-X"],"materialDeliveryRules":[{"materialId":"material-key-X","deliveryCondition":"条件","deliveryDialogue":"台词"}]}],
+  "materials": [{"id":"material-basic-1","title":"材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要","keyPoints":["要点"],"layer":"basic","heldByNPC":null,"acquireCondition":null,"acquireHint":null},{"id":"material-key-1","title":"关键材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要","keyPoints":["要点"],"layer":"key","heldByNPC":"NPC姓名","acquireCondition":"获取条件","acquireHint":"获取提示"}],
+  "tasks": [{"title":"任务标题","description":"任务描述(50字内)","type":"discussion/choice/input/operation/analysis","objective":"目标","keyPoints":["要点"],"sequence":1,"requiredMaterials":["material-basic-1"],"passScore":60,"passConditions":[{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],"successConditions":["成功条件"],"failureConditions":["失败条件"],"scoringDimensions":[{"name":"专业知识","maxScore":40,"weight":0.4},{"name":"沟通能力","maxScore":30,"weight":0.3},{"name":"问题解决","maxScore":30,"weight":0.3}],"assessesCapabilities":[{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]}]
+}
+
+注意：不要输出scoring和imagePrompts字段！不要输出任何解释文字！`;
 
     // 调用阶段1
     let skeletonResult;
     try {
       skeletonResult = await Promise.race([
         callLLM(
-          { model: resolved.model, system: skeletonSystemPrompt, prompt: skeletonUserPrompt, maxOutputTokens: 16384 },
+          { model: resolved.model, system: skeletonSystemPrompt, prompt: skeletonUserPrompt, maxOutputTokens: 8192 },
           'ptc-skeleton-generation',
           { retries: 1 },
         ),
@@ -321,6 +263,7 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
     }
 
     let skeletonText = skeletonResult.text.trim();
+
     if (skeletonText.startsWith('```json')) skeletonText = skeletonText.slice(7);
     else if (skeletonText.startsWith('```')) skeletonText = skeletonText.slice(3);
     if (skeletonText.endsWith('```')) skeletonText = skeletonText.slice(0, -3);
@@ -329,6 +272,20 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
     let parsed: any;
     try {
       parsed = JSON.parse(skeletonText);
+      // ⭐ 调试日志：记录解析成功的关键数据
+      log.info('[PTC AI] 骨架解析成功', {
+        sceneTitle: parsed.scene?.title,
+        characterCount: parsed.characters?.length,
+        characters: (parsed.characters || []).map((c: any) => `${c.name}·${c.roleTitle}`),
+        materialCount: parsed.materials?.length,
+        taskCount: parsed.tasks?.length,
+        materialsPreview: (parsed.materials || []).slice(0, 2).map((m: any) => ({
+          id: m.id,
+          title: m.title,
+          contentLen: (m.content || '').length,
+          contentPreview: (m.content || '').substring(0, 100),
+        })),
+      });
     } catch (parseError) {
       log.info('[PTC AI] 骨架JSON解析失败，尝试修复', {
         error: parseError instanceof Error ? parseError.message : String(parseError),
@@ -680,32 +637,67 @@ function findNPCIdByName(characters: PTC_CharacterDef[], name: string): string |
  */
 function tryRepairTruncatedJSON(text: string): string | null {
   try {
-    // 去掉末尾的不完整内容
     let repaired = text.trimEnd();
 
-    // 去掉末尾不完整的字符串（未闭合的引号）
-    // 找最后一个引号，检查是否成对
-    const lastQuoteIdx = repaired.lastIndexOf('"');
-    const beforeQuote = repaired.substring(0, lastQuoteIdx);
-    const quoteCountBefore = (beforeQuote.match(/"/g) || []).length;
-    // 如果引号数量为奇数，说明最后一个引号是开引号，字符串未闭合
-    if (quoteCountBefore % 2 === 1) {
-      // 截断到最后一个完整字符串值之前
-      repaired = beforeQuote.trimEnd();
-      // 去掉末尾的冒号或逗号
-      repaired = repaired.replace(/[,:\s]+$/, '');
-    }
-
-    // 计算需要补全的括号
-    let openBraces = 0;   // {
-    let openBrackets = 0; // [
+    // 如果当前在字符串值中间被截断，需要先处理
+    // 逐字符扫描找到字符串边界
     let inString = false;
     let escape = false;
+    let lastCompletePos = 0; // 最后一个完整JSON值结束位置
 
     for (let i = 0; i < repaired.length; i++) {
       const ch = repaired[i];
       if (escape) { escape = false; continue; }
-      if (ch === '\\') { escape = true; continue; }
+      if (ch === '\\' && inString) { escape = true; continue; }
+      if (ch === '"') {
+        if (!inString) {
+          inString = true;
+        } else {
+          inString = false;
+          // 刚关闭一个字符串，检查后面是否跟着 : 或 , 或 ] 或 }
+          // 这意味着一个完整的 value 结束了
+          let j = i + 1;
+          while (j < repaired.length && /\s/.test(repaired[j])) j++;
+          if (j < repaired.length && ':,]}'.includes(repaired[j])) {
+            lastCompletePos = j + 1;
+          } else if (j >= repaired.length) {
+            // 字符串后到文件末尾，也算完整
+            lastCompletePos = i + 1;
+          }
+        }
+        continue;
+      }
+      if (inString) continue;
+      // 在非字符串区域，遇到 , ] } 标记完整位置
+      if (ch === ',' || ch === ']' || ch === '}') {
+        lastCompletePos = i + 1;
+      }
+    }
+
+    // 如果在字符串中间被截断
+    if (inString) {
+      // 截断到最后一个完整位置，丢弃不完整的字符串值
+      if (lastCompletePos > 0) {
+        repaired = repaired.substring(0, lastCompletePos);
+      } else {
+        // 连一个完整值都没有，放弃
+        return null;
+      }
+    }
+
+    // 去掉末尾多余的逗号
+    repaired = repaired.replace(/,\s*$/, '');
+
+    // 重新扫描，计算需要补全的括号
+    let openBraces = 0;
+    let openBrackets = 0;
+    inString = false;
+    escape = false;
+
+    for (let i = 0; i < repaired.length; i++) {
+      const ch = repaired[i];
+      if (escape) { escape = false; continue; }
+      if (ch === '\\' && inString) { escape = true; continue; }
       if (ch === '"') { inString = !inString; continue; }
       if (inString) continue;
       if (ch === '{') openBraces++;
@@ -714,15 +706,7 @@ function tryRepairTruncatedJSON(text: string): string | null {
       else if (ch === ']') openBrackets--;
     }
 
-    // 如果当前在字符串内，先关闭字符串
-    if (inString) {
-      repaired += '"';
-    }
-
-    // 去掉末尾多余的逗号
-    repaired = repaired.replace(/,\s*$/, '');
-
-    // 补全缺失的闭合括号
+    // 补全缺失的闭合括号（先 ] 后 }）
     for (let i = 0; i < openBrackets; i++) repaired += ']';
     for (let i = 0; i < openBraces; i++) repaired += '}';
 

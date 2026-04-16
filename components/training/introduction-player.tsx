@@ -241,25 +241,43 @@ export function IntroductionPlayer({
               
               {/* 角色介绍 */}
               <InfoSection title="角色介绍">
-                <div className="grid gap-2">
+                <div className="grid gap-3">
                   {npcProfiles && npcProfiles.length > 0 ? (
                     npcProfiles.map((char, i) => (
-                      <div key={i} className="text-white/90">
-                        <span className="font-medium">{char.name}</span>
-                        <span className="text-white/60 mx-2">·</span>
-                        <span className="text-white/70">{char.role}</span>
-                        {char.firstImpression && (
+                      <div key={i} className="bg-white/5 rounded-lg p-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          {char.gender && (
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-white/10 text-white/60">
+                              {char.gender === 'male' ? '男' : char.gender === 'female' ? '女' : ''}
+                            </span>
+                          )}
+                          <span className="font-medium text-white/95">{char.name}</span>
+                          <span className="text-white/40">·</span>
+                          <span className="text-white/70 text-sm">{char.role}</span>
+                        </div>
+                        {char.personality && (
+                          <p className="text-white/70 text-sm">性格：{char.personality}</p>
+                        )}
+                        {char.demand && (
+                          <p className="text-white/70 text-sm">诉求：{char.demand}</p>
+                        )}
+                        {char.bottomLine && (
+                          <p className="text-white/50 text-xs">底线：{char.bottomLine}</p>
+                        )}
+                        {char.firstImpression && !char.personality && (
                           <p className="text-white/60 text-sm mt-1">{char.firstImpression}</p>
                         )}
                       </div>
                     ))
                   ) : sections?.characters && sections.characters.length > 0 ? (
                     sections.characters.map((char: any, i: number) => (
-                      <div key={i} className="text-white/90">
-                        <span className="font-medium">{char.name}</span>
-                        <span className="text-white/60 mx-2">·</span>
-                        <span className="text-white/70">{char.roleName}</span>
-                        <p className="text-white/60 text-sm mt-1">{char.responsibility}</p>
+                      <div key={i} className="bg-white/5 rounded-lg p-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-medium text-white/95">{char.name}</span>
+                          <span className="text-white/40">·</span>
+                          <span className="text-white/70 text-sm">{char.roleName}</span>
+                        </div>
+                        <p className="text-white/60 text-sm">{char.responsibility}</p>
                       </div>
                     ))
                   ) : (
