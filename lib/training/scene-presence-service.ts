@@ -237,7 +237,7 @@ export function detectPresenceIntent(
     ];
     
     for (const pattern of callPatterns) {
-      if (pattern.test(content)) {
+      if (pattern && pattern.test(content)) {
         const nameMatch = content.match(pattern);
         const targetName = nameMatch?.[1] || nameMatch?.[2] || nameMatch?.[3] || nameMatch?.[4];
         

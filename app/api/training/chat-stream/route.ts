@@ -129,6 +129,8 @@ export async function POST(request: NextRequest) {
       lastEvaluation,  // ⭐ 上一次的评估结果
       targetAgentId,  // ⭐⭐ 前端指定的下一个发言者（前端驱动循环时传入）
       consecutiveNPCCount,  // ⭐⭐ NPC 连续发言计数（前端传入，用于恢复状态）
+      activeCharacterIds: clientActiveCharacterIds,  // ⭐ 前端传入的当前在场角色列表
+      presenceHistory: clientPresenceHistory,  // ⭐ 前端传入的在场变更历史
     } = body;
 
     log.info('[聊天请求]', {
@@ -250,20 +252,25 @@ export async function POST(request: NextRequest) {
       createdAt: scenarioData.created_at,
       userRole: config?.userRole,
       userName: config?.userName,
-      // ⭐ 新增：在场角色列表（从数据库恢复，或初始化）
-      activeCharacterIds: config?.activeCharacterIds,
-      presenceHistory: config?.presenceHistory || [],
+      // ⭐ 新增：在场角色列表（优先使用前端传入的实时状态，其次从数据库恢复，最后初始化）
+      activeCharacterIds: clientActiveCharacterIds || config?.activeCharacterIds,
+      presenceHistory: clientPresenceHistory || config?.presenceHistory || [],
       // ⭐⭐ PTC 数据：材料分层 + 量化任务 + 评分 + 运行时配置
       ptcData: config?.ptcData || undefined,
     };
 
-    // ⭐ 初始化在场角色（如果还没有初始化）
+    // ⭐ 初始化在场角色（如果还没有初始化且前端没有传入）
     let finalScenario = scenario;
-    if (!scenario.activeCharacterIds) {
+    if (!scenario.activeCharacterIds || scenario.activeCharacterIds.length === 0) {
       finalScenario = initializeActiveCharacters(scenario);
       log.info('[Step 1] 初始化在场角色', {
         activeCount: finalScenario.activeCharacterIds?.length,
         characterIds: finalScenario.activeCharacterIds,
+      });
+    } else {
+      log.info('[Step 1] 使用前端传入的在场角色列表', {
+        activeCount: scenario.activeCharacterIds.length,
+        characterIds: scenario.activeCharacterIds,
       });
     }
 
