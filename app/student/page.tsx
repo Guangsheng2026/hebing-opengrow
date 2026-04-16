@@ -100,7 +100,7 @@ interface FortuneData {
 }
 
 export default function StudentPage() {
-  const { user, logout, isLoading: userLoading } = useUser();
+  const { user, logout, isLoading: userLoading, redirectToAuth } = useUser();
   const [textbooks, setTextbooks] = useState<StudentTextbook[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showJoinModal, setShowJoinModal] = useState(false);
@@ -114,11 +114,6 @@ export default function StudentPage() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   
   const router = useRouter();
-
-  // 跳转到认证页面的函数
-  const redirectToAuth = () => {
-    router.push('/auth');
-  };
 
   // 跳转到教师页面的函数
   const redirectToTeacher = () => {

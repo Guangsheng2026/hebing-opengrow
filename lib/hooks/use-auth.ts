@@ -137,6 +137,18 @@ export function useAuth(options: UseAuthOptions = {}) {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
         
+        // 检查是否有任何可用的认证凭据
+        const hasCookieUser = typeof window !== 'undefined' && document.cookie.split('; ').some(c => c.startsWith('user='));
+        
+        // 如果没有任何凭据，直接标记为未认证，不发 API 请求
+        if (!token && !hasCookieUser) {
+          console.log('[useAuth] 无认证凭据，跳过 API 调用');
+          if (mounted) {
+            setLoading(false);
+          }
+          return;
+        }
+        
         console.log('[useAuth] Checking auth...', { hasToken: !!token });
         
         const headers: Record<string, string> = {};
@@ -152,8 +164,19 @@ export function useAuth(options: UseAuthOptions = {}) {
         if (!mounted) return;
         
         if (!res.ok) {
-          console.log('[useAuth] Not authenticated');
-          setLoading(false);
+          console.log('[useAuth] Not authenticated, clearing stale credentials');
+          // 清除过期凭据
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            document.cookie = 'user=; path=/; max-age=0';
+            document.cookie = 'accessToken=; path=/; max-age=0';
+          }
+          if (mounted) {
+            setUser(null);
+            setLoading(false);
+          }
           return;
         }
 

@@ -46,6 +46,8 @@ interface UserContextType {
   hasRole: (role: SystemRole) => boolean;
   hasAnyRole: (roles: SystemRole[]) => boolean;
   getHomePath: () => string;
+  // 安全重定向到登录页（防止循环）
+  redirectToAuth: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -154,18 +156,38 @@ function UserProviderInner({ children }: { children: ReactNode }) {
   useEffect(() => {
     const fetchUser = async () => {
       // 如果已有 URL 用户，不需要再查 API
-      if (getUserFromURL()) return;
+      if (getUserFromURL()) {
+        setIsLoading(false);
+        return;
+      }
+      
+      // 如果已经有 cookie 用户，不需要再查 API
+      // getUserFromCookie() 在 useState 初始化时已经调用过
+      // 如果此时 user 不为 null，说明 cookie 有效，跳过 API
+      if (user) {
+        setIsLoading(false);
+        return;
+      }
+      
+      // 检查是否有任何可用的认证凭据
+      // 如果 localStorage 没有 token 且 cookie 也没有 user 数据，
+      // 说明用户从未登录过，无需调 API，直接标记为未认证
+      const hasLocalToken = localStorage.getItem('accessToken');
+      const hasCookieUser = document.cookie.split('; ').some(c => c.startsWith('user='));
+      
+      if (!hasLocalToken && !hasCookieUser) {
+        console.log('[AuthContext] 无认证凭据，跳过 API 调用');
+        setIsLoading(false);
+        return;
+      }
       
       try {
-        // 尝试从 localStorage 获取 token（可能为空，依赖 cookie）
-        const token = localStorage.getItem('accessToken');
-        
         const headers: Record<string, string> = {};
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
+        if (hasLocalToken) {
+          headers['Authorization'] = `Bearer ${hasLocalToken}`;
         }
         
-        // 即使没有 token，也尝试用 cookie 获取用户信息
+        // 有凭据时才尝试 API 验证
         const res = await fetch('/api/auth/me', {
           credentials: 'include',  // 发送 cookie
           headers,
@@ -217,6 +239,15 @@ function UserProviderInner({ children }: { children: ReactNode }) {
               created_at: new Date().toISOString(),
             });
           }
+        } else {
+          // API 返回 401/403 等 — 凭据已过期，清除本地存储
+          console.log('[AuthContext] API 返回非 200，清除过期凭据');
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          document.cookie = 'user=; path=/; max-age=0';
+          document.cookie = 'accessToken=; path=/; max-age=0';
+          setUser(null);
         }
       } catch (error) {
         console.error('获取用户信息失败:', error);
@@ -347,6 +378,19 @@ function UserProviderInner({ children }: { children: ReactNode }) {
     }
   };
 
+  // 安全重定向到登录页（防止循环）
+  // 如果当前已经在 /auth 页面，不再重定向
+  const redirectToAuth = () => {
+    if (typeof window === 'undefined') return;
+    // 如果已经在 auth 页面，不重定向
+    if (window.location.pathname === '/auth' || window.location.pathname.startsWith('/auth')) {
+      console.log('[AuthContext] 已在登录页，跳过重定向');
+      return;
+    }
+    console.log('[AuthContext] 重定向到登录页');
+    window.location.href = '/auth';
+  };
+
   return (
     <UserContext.Provider value={{ 
       user, 
@@ -357,6 +401,7 @@ function UserProviderInner({ children }: { children: ReactNode }) {
       hasRole,
       hasAnyRole,
       getHomePath,
+      redirectToAuth,
     }}>
       {children}
     </UserContext.Provider>

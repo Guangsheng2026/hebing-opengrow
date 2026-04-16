@@ -33,15 +33,6 @@ interface Tenant {
   status: string;
 }
 
-// 已登录用户类型
-interface LoggedInUser {
-  id: string;
-  nickname: string;
-  email?: string;
-  userType: string;
-  roles?: string[];
-}
-
 // 登录表单组件
 function AuthForm() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -61,14 +52,12 @@ function AuthForm() {
   const [loadingTenants, setLoadingTenants] = useState(false);
   const tenantDropdownRef = useRef<HTMLDivElement>(null);
   
-  // 已登录用户状态
-  const [loggedInUser, setLoggedInUser] = useState<LoggedInUser | null>(null);
+  // 已登录用户状态（从 UserProvider 获取，不再独立调 API）
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [authChecked, setAuthChecked] = useState(false);
   
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setUserData } = useUser();
+  const { user, isLoading: userLoading, login: userLogin, logout: userLogout, getHomePath } = useUser();
 
   // 获取选中的学校名称
   const selectedTenant = tenants.find(t => t.id === tenantId);
@@ -116,57 +105,15 @@ function AuthForm() {
     }
   }, [searchParams]);
 
-  // 检查是否已登录（不自动跳转，只显示状态）
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        console.log('[Auth Page] Checking auth status...');
-        
-        const token = localStorage.getItem('accessToken');
-        const headers: Record<string, string> = {};
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-        
-        const res = await fetch('/api/auth/me', {
-          credentials: 'include',
-          headers,
-        });
-        
-        if (res.ok) {
-          const data = await res.json();
-          if (data.user) {
-            setLoggedInUser({
-              id: data.user.id,
-              nickname: data.user.nickname,
-              email: data.user.email,
-              userType: data.user.userType,
-              roles: data.user.roles || data.roles || [], // 兼容两种格式
-            });
-            console.log('[Auth Page] User already logged in:', data.user.nickname, 'roles:', data.user.roles);
-          }
-        }
-      } catch (err) {
-        console.log('[Auth Page] Not logged in, showing login form');
-      } finally {
-        setAuthChecked(true);
-      }
-    };
-    
-    checkAuth();
-  }, []);
+  // 已登录检测：使用 UserProvider 的状态，不再独立调 /api/auth/me
 
   // 退出登录
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
+      userLogout(); // 使用 UserProvider 的 logout
       
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      
-      setLoggedInUser(null);
       setSuccess('已退出登录');
       
       setTimeout(() => {
@@ -180,44 +127,26 @@ function AuthForm() {
     }
   };
 
-  // 进入系统（根据角色跳转）- 自动跳转
+  // 进入系统（根据角色跳转）- 使用 UserProvider 的 getHomePath
   const handleEnterSystem = () => {
-    if (!loggedInUser) return;
-    
-    // 根据用户类型跳转到对应页面
-    const userType = loggedInUser.userType;
-    const hasTeacherRole = loggedInUser.roles?.includes('teacher');
-    
-    // 记录日志，方便调试
-    console.log('[Auth] Entering system:', { userType, roles: loggedInUser.roles, hasTeacherRole });
-    
-    if (userType === 'platform_admin') {
-      router.push('/platform/portal');
-    } else if (userType === 'tenant_admin') {
-      router.push('/tenant/dashboard');
-    } else if (userType === 'college_admin') {
-      router.push('/college');
-    } else if (userType === 'major_admin') {
-      router.push('/major');
-    } else if (hasTeacherRole) {
-      router.push('/teacher');
-    } else {
-      router.push('/student');
-    }
+    if (!user) return;
+    const homePath = getHomePath();
+    console.log('[Auth] Entering system, homePath:', homePath);
+    router.push(homePath);
   };
 
   // 已登录用户 - 自动跳转（防止重复跳转）
   const hasNavigatedRef = useRef(false);
   
   useEffect(() => {
-    if (loggedInUser && authChecked && !hasNavigatedRef.current) {
+    if (user && !userLoading && !hasNavigatedRef.current) {
       hasNavigatedRef.current = true;
       const timer = setTimeout(() => {
         handleEnterSystem();
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [loggedInUser, authChecked]);
+  }, [user, userLoading]);
 
   // 获取用户角色显示名称
   const getRoleDisplayName = (userType: string) => {
@@ -261,22 +190,14 @@ function AuthForm() {
           localStorage.setItem('user', JSON.stringify(data.user));
         }
         
+        // 使用 UserProvider 的 login 更新全局状态
+        await userLogin(email, password, tenantId || undefined);
+        
         setSuccess('登录成功！正在跳转...');
         
         setTimeout(() => {
-          if (data.user.userType === 'platform_admin') {
-            router.replace('/platform/portal');
-          } else if (data.user.userType === 'tenant_admin') {
-            router.replace('/tenant/dashboard');
-          } else if (data.user.userType === 'college_admin') {
-            router.replace('/college');
-          } else if (data.user.userType === 'major_admin') {
-            router.replace('/major');
-          } else if (data.user.roles?.includes('teacher')) {
-            router.replace('/teacher');
-          } else {
-            router.replace('/student');
-          }
+          const homePath = getHomePath();
+          router.replace(homePath);
         }, 100);
       } else {
         setError(data.error || '登录失败');
@@ -342,8 +263,8 @@ function AuthForm() {
     }
   };
 
-  // 加载中状态
-  if (!authChecked) {
+  // 加载中状态（使用 UserProvider 的 isLoading）
+  if (userLoading) {
     return (
       <div className="min-h-screen bg-cream-white flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-morning-orange/20 border-t-morning-orange rounded-full" />
@@ -351,8 +272,8 @@ function AuthForm() {
     );
   }
 
-  // 已登录用户显示
-  if (loggedInUser) {
+  // 已登录用户显示（使用 UserProvider 的 user）
+  if (user) {
     return (
       <div className="min-h-screen bg-cream-white flex items-center justify-center px-4 py-12">
         <div className="fixed inset-0 overflow-hidden pointer-events-none">
@@ -392,15 +313,15 @@ function AuthForm() {
             <div className="text-center space-y-6">
               <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-morning-orange to-morning-orange/80 flex items-center justify-center shadow-lg">
                 <span className="text-3xl text-white font-bold">
-                  {loggedInUser.nickname.charAt(0).toUpperCase()}
+                  {user.nickname.charAt(0).toUpperCase()}
                 </span>
               </div>
 
               <div>
-                <h2 className="text-xl font-bold text-warm-wood">{loggedInUser.nickname}</h2>
-                <p className="text-warm-wood/60 text-sm mt-1">{loggedInUser.email}</p>
+                <h2 className="text-xl font-bold text-warm-wood">{user.nickname}</h2>
+                <p className="text-warm-wood/60 text-sm mt-1">{user.email}</p>
                 <div className="mt-3">
-                  <Tag variant="success">{getRoleDisplayName(loggedInUser.userType)}</Tag>
+                  <Tag variant="success">{getRoleDisplayName(user.realRole || user.role)}</Tag>
                 </div>
               </div>
 

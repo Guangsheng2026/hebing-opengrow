@@ -24,7 +24,7 @@ interface StudentClass {
 }
 
 export default function StudentClassesPage() {
-  const { user, isLoading: userLoading } = useUser();
+  const { user, isLoading: userLoading, redirectToAuth } = useUser();
   const router = useRouter();
   
   const [classes, setClasses] = useState<StudentClass[]>([]);
@@ -36,7 +36,7 @@ export default function StudentClassesPage() {
 
   useEffect(() => {
     if (!userLoading && !user) {
-      router.push('/auth');
+      redirectToAuth();
       return;
     }
     

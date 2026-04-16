@@ -43,7 +43,7 @@ export default function AssignmentDetailPage({ params }: { params: Promise<{ id:
 }
 
 function AssignmentContent({ assignmentId }: { assignmentId: string }) {
-  const { user, isLoading: userLoading } = useUser();
+  const { user, isLoading: userLoading, redirectToAuth } = useUser();
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [answers, setAnswers] = useState<Map<string, AnswerData>>(new Map());
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -57,7 +57,7 @@ function AssignmentContent({ assignmentId }: { assignmentId: string }) {
   // 获取作业详情
   useEffect(() => {
     if (!userLoading && !user) {
-      router.push('/auth');
+      redirectToAuth();
       return;
     }
     if (user && assignmentId) {

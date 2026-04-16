@@ -30,7 +30,7 @@ interface AssignmentWithSubmission extends Assignment {
 }
 
 export default function StudentAssignmentsPage() {
-  const { user, isLoading: userLoading } = useUser();
+  const { user, isLoading: userLoading, redirectToAuth } = useUser();
   const [assignments, setAssignments] = useState<AssignmentWithSubmission[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'submitted' | 'graded'>('all');
@@ -38,7 +38,7 @@ export default function StudentAssignmentsPage() {
 
   useEffect(() => {
     if (!userLoading && !user) {
-      router.push('/auth');
+      redirectToAuth();
       return;
     }
     if (user) {

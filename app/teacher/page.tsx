@@ -129,8 +129,13 @@ export default function TeacherPage() {
   
   const router = useRouter();
 
-  // 跳转到认证页面的函数
+  // 安全跳转到认证页面（防止循环）
   const redirectToAuth = () => {
+    // 如果已经在 auth 页面，不重定向
+    if (typeof window !== 'undefined' && (window.location.pathname === '/auth' || window.location.pathname.startsWith('/auth'))) {
+      console.log('[TeacherPage] 已在登录页，跳过重定向');
+      return;
+    }
     router.push('/auth');
   };
 

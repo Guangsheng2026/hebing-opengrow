@@ -83,7 +83,7 @@ const MODULE_ENTRIES = [
 ];
 
 export default function PlatformAdminPortal() {
-  const { user, hasAnyRole, isLoading } = useUser();
+  const { user, hasAnyRole, isLoading, redirectToAuth } = useUser();
   const router = useRouter();
 
   // 权限检查
@@ -99,7 +99,7 @@ export default function PlatformAdminPortal() {
     });
     
     if (!isLoading && !user) {
-      router.push('/auth');
+      redirectToAuth();
     } else if (!isLoading && user && !hasAnyRole(['platform_admin'])) {
       console.log('[Platform Portal] 非平台管理员，跳转中...');
       // 非平台管理员跳转到对应首页
