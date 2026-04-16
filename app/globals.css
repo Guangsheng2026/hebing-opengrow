@@ -8,7 +8,10 @@
  * 拥抱：暖木色、奶油白、晨光橙、薄荷绿书签
  */
 
-@import url('https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@200..900&family=LXGW+WenKai:wght@300;400;500;700&display=swap');
+/* 字体通过 next/font 本地加载，不再从 Google Fonts 远程加载
+ * 原因：Noto Serif SC 的几十个 unicode-range woff2 子集文件
+ * 从 fonts.gstatic.cn 全部超时(ERR_CONNECTION_TIMED_OUT)，
+ * 耗尽浏览器连接池导致页面交互完全冻结 */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -60,9 +63,9 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
-  --font-sans: "LXGW WenKai", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-serif: "Songti SC", "SimSun", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --shadow-2xs: 0px 1px 2px 0px hsl(35 30% 30% / 0.03);
   --shadow-xs: 0px 1px 2px 0px hsl(35 30% 30% / 0.03);
   --shadow-sm: 0px 1px 2px 0px hsl(35 30% 30% / 0.05), 0px 1px 2px -1px hsl(35 30% 30% / 0.05);
@@ -192,7 +195,7 @@
 
 /* 📝 标题字体 - 宋体风格，更有文化感 */
 .font-display {
-  font-family: "Noto Serif SC", "Songti SC", "SimSun", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-family: "Songti SC", "SimSun", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   font-optical-sizing: auto;
   font-display: swap;
 }
