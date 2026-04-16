@@ -81,127 +81,10 @@ export function PTCFloatingPanel({
   const totalKeyMaterials = ptcScene.materials.filter(m => m.layer === 'key').length;
 
   const panelContent = (
-    <div
-      className="fixed top-0 right-0 h-full z-[9999] flex"
-      style={{ pointerEvents: 'auto' }}
-    >
-      {/* 展开面板主体 - 放在图标栏左侧 */}
+    <>
+      {/* ⭐ 图标栏 - fixed 定位，右上角小卡片，只占按钮大小，不挡其他 UI */}
       <div
-        className={cn(
-          "h-full flex flex-col",
-          "bg-[#1a1a2e]/95 backdrop-blur-md",
-          "border-l border-white/10 shadow-xl shadow-black/30",
-          "transition-all duration-300 ease-out",
-          isExpanded ? "w-[360px] opacity-100" : "w-0 opacity-0 overflow-hidden"
-        )}
-      >
-        {/* 标题栏 */}
-        <div className="flex items-center justify-between px-4 py-3 bg-white/5 border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => { setActiveTab('materials'); setSelectedMaterialId(null); }}
-              className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all",
-                activeTab === 'materials'
-                  ? "bg-[var(--morning-orange)] text-white shadow-sm"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
-              )}
-            >
-              <BookOpen className="w-4 h-4" />
-              材料
-              {totalKeyMaterials > 0 && (
-                <span className="text-[10px] px-1 py-0.5 rounded-full bg-white/20 leading-none">
-                  {acquiredCount}/{totalKeyMaterials}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => { setActiveTab('tasks'); setSelectedMaterialId(null); }}
-              className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all",
-                activeTab === 'tasks'
-                  ? "bg-[var(--morning-orange)] text-white shadow-sm"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
-              )}
-            >
-              <ListChecks className="w-4 h-4" />
-              任务
-            </button>
-            {isScenarioCompleted && ptcScene.scoring && (
-              <button
-                onClick={() => { setActiveTab('scoring'); setSelectedMaterialId(null); }}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all",
-                  activeTab === 'scoring'
-                    ? "bg-[var(--morning-orange)] text-white shadow-sm"
-                    : "text-white/60 hover:text-white hover:bg-white/10"
-                )}
-              >
-                <Trophy className="w-4 h-4" />
-                评分
-              </button>
-            )}
-          </div>
-          <button
-            onClick={handleClose}
-            className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
-            title="收起面板"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* 内容区 */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {activeTab === 'materials' && (
-            selectedMaterialId ? (
-              <MaterialContentViewer
-                material={ptcScene.materials.find(m => m.id === selectedMaterialId)}
-                isUnlocked={unlockedMaterialIds.includes(selectedMaterialId)}
-                npcNameMap={Object.fromEntries(ptcScene.characters.map(c => [c.id, c.name]))}
-                onBack={() => setSelectedMaterialId(null)}
-              />
-            ) : (
-              <PTCMaterialsContainer
-                materials={ptcScene.materials}
-                unlockRules={ptcRuntime?.materialUnlockRules}
-                acquiredMaterialIds={new Set(unlockedMaterialIds)}
-                npcNameMap={Object.fromEntries(ptcScene.characters.map(c => [c.id, c.name]))}
-                onMaterialClick={(materialId: string) => {
-                  setSelectedMaterialId(materialId);
-                  onMaterialClick(materialId);
-                }}
-              />
-            )
-          )}
-          {activeTab === 'tasks' && ptcRuntime && (
-            <PTCTaskPanel
-              tasks={ptcScene.tasks}
-              currentTaskIndex={currentTaskIndex}
-              acquiredMaterialIds={new Set(unlockedMaterialIds)}
-              progressMonitors={ptcRuntime.taskProgressMonitors}
-            />
-          )}
-          {activeTab === 'scoring' && ptcScene.scoring && (
-            <PTCScoringDisplay
-              scoringEngine={ptcRuntime?.scoringEngine}
-              scoringDef={ptcScene.scoring}
-              currentScore={finalScore}
-              finalScore={finalScore}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* 图标栏 - 始终在最右侧 */}
-      <div
-        className={cn(
-          "flex flex-col items-center py-4 gap-2",
-          "bg-[#1a1a2e]/90 backdrop-blur-md",
-          "border-l border-white/10",
-          "transition-all duration-300",
-          isExpanded ? "w-10" : "w-12"
-        )}
+        className="fixed top-4 right-3 z-[9999] flex flex-col items-center gap-1.5 p-2 rounded-xl bg-[#1a1a2e]/90 backdrop-blur-md border border-white/10 shadow-lg"
       >
         <button
           onClick={() => handleTabClick('materials')}
@@ -244,7 +127,8 @@ export function PTCFloatingPanel({
           </button>
         )}
 
-        <div className="flex-1" />
+        <div className="w-6 h-px bg-white/10" />
+
         <button
           onClick={handleToggle}
           className="w-8 h-8 flex items-center justify-center rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
@@ -253,7 +137,111 @@ export function PTCFloatingPanel({
           {isExpanded ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
       </div>
-    </div>
+
+      {/* ⭐ 展开面板 - fixed 定位，从图标栏左侧展开，收起时不渲染 */}
+      {isExpanded && (
+        <div
+          className="fixed top-4 right-[60px] z-[9998] h-[calc(100vh-2rem)] w-[340px] flex flex-col rounded-xl bg-[#1a1a2e]/95 backdrop-blur-md border border-white/10 shadow-xl overflow-hidden"
+        >
+          {/* 标题栏 */}
+          <div className="flex items-center justify-between px-4 py-3 bg-white/5 border-b border-white/10 shrink-0">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => { setActiveTab('materials'); setSelectedMaterialId(null); }}
+                className={cn(
+                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all",
+                  activeTab === 'materials'
+                    ? "bg-[var(--morning-orange)] text-white shadow-sm"
+                    : "text-white/60 hover:text-white hover:bg-white/10"
+                )}
+              >
+                <BookOpen className="w-4 h-4" />
+                材料
+                {totalKeyMaterials > 0 && (
+                  <span className="text-[10px] px-1 py-0.5 rounded-full bg-white/20 leading-none">
+                    {acquiredCount}/{totalKeyMaterials}
+                  </span>
+                )}
+              </button>
+              <button
+                onClick={() => { setActiveTab('tasks'); setSelectedMaterialId(null); }}
+                className={cn(
+                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all",
+                  activeTab === 'tasks'
+                    ? "bg-[var(--morning-orange)] text-white shadow-sm"
+                    : "text-white/60 hover:text-white hover:bg-white/10"
+                )}
+              >
+                <ListChecks className="w-4 h-4" />
+                任务
+              </button>
+              {isScenarioCompleted && ptcScene.scoring && (
+                <button
+                  onClick={() => { setActiveTab('scoring'); setSelectedMaterialId(null); }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all",
+                    activeTab === 'scoring'
+                      ? "bg-[var(--morning-orange)] text-white shadow-sm"
+                      : "text-white/60 hover:text-white hover:bg-white/10"
+                  )}
+                >
+                  <Trophy className="w-4 h-4" />
+                  评分
+                </button>
+              )}
+            </div>
+            <button
+              onClick={handleClose}
+              className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
+              title="收起面板"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* 内容区 */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {activeTab === 'materials' && (
+              selectedMaterialId ? (
+                <MaterialContentViewer
+                  material={ptcScene.materials.find(m => m.id === selectedMaterialId)}
+                  isUnlocked={unlockedMaterialIds.includes(selectedMaterialId)}
+                  npcNameMap={Object.fromEntries(ptcScene.characters.map(c => [c.id, c.name]))}
+                  onBack={() => setSelectedMaterialId(null)}
+                />
+              ) : (
+                <PTCMaterialsContainer
+                  materials={ptcScene.materials}
+                  unlockRules={ptcRuntime?.materialUnlockRules}
+                  acquiredMaterialIds={new Set(unlockedMaterialIds)}
+                  npcNameMap={Object.fromEntries(ptcScene.characters.map(c => [c.id, c.name]))}
+                  onMaterialClick={(materialId: string) => {
+                    setSelectedMaterialId(materialId);
+                    onMaterialClick(materialId);
+                  }}
+                />
+              )
+            )}
+            {activeTab === 'tasks' && ptcRuntime && (
+              <PTCTaskPanel
+                tasks={ptcScene.tasks}
+                currentTaskIndex={currentTaskIndex}
+                acquiredMaterialIds={new Set(unlockedMaterialIds)}
+                progressMonitors={ptcRuntime.taskProgressMonitors}
+              />
+            )}
+            {activeTab === 'scoring' && ptcScene.scoring && (
+              <PTCScoringDisplay
+                scoringEngine={ptcRuntime?.scoringEngine}
+                scoringDef={ptcScene.scoring}
+                currentScore={finalScore}
+                finalScore={finalScore}
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 
   // ⭐ 用 Portal 挂载到 body，彻底脱离父容器的 overflow/transform 限制
