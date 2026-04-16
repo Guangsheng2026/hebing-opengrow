@@ -804,7 +804,6 @@ export default function ClassDetailPage() {
                         'w-10 h-10 rounded-xl flex items-center justify-center',
                         content.content_type === 'textbook' ? 'bg-mint-green/10' :
                         content.content_type === 'training' ? 'bg-sky-blue/10' :
-                        content.content_type === 'classroom' ? 'bg-morning-orange/10' :
                         content.content_type === 'assignment' ? 'bg-morning-orange/10' :
                         content.content_type === 'exam' ? 'bg-coral-red/10' : 'bg-warm-wood/10'
                       )}>
@@ -812,8 +811,6 @@ export default function ClassDetailPage() {
                           <BookOpen className="w-5 h-5 text-mint-green" />
                         ) : content.content_type === 'training' ? (
                           <Award className="w-5 h-5 text-sky-blue" />
-                        ) : content.content_type === 'classroom' ? (
-                          <BookOpen className="w-5 h-5 text-morning-orange" />
                         ) : content.content_type === 'assignment' ? (
                           <Clock className="w-5 h-5 text-morning-orange" />
                         ) : (
@@ -822,12 +819,11 @@ export default function ClassDetailPage() {
                       </div>
                       <div>
                         <p className="font-medium text-warm-wood">
-                          {content.title || content.content_detail?.title || '未知内容'}
+                          {content.content_detail?.title || '未知内容'}
                         </p>
                         <p className="text-sm text-warm-wood/50">
                           {content.content_type === 'textbook' ? '教材' :
                            content.content_type === 'training' ? '实训' :
-                           content.content_type === 'classroom' ? '互动课堂' :
                            content.content_type === 'assignment' ? '作业' :
                            content.content_type === 'exam' ? '考试' : '资源'}
                           {content.deadline && ` · 截止：${new Date(content.deadline).toLocaleString('zh-CN')}`}

@@ -53,7 +53,6 @@ interface MentorMessage {
 interface MentorAssistantProps {
   scenarioId: string;
   sessionId: string;
-  studentId?: string;  // 学生/教师 ID，用于个性化指导
   taskContext?: {
     title: string;
     description: string;
@@ -73,7 +72,6 @@ interface MentorAssistantProps {
 export function MentorAssistant({
   scenarioId,
   sessionId,
-  studentId,
   taskContext,
   mentorConfig = {
     name: '导师',
@@ -484,8 +482,6 @@ export function MentorAssistant({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'help_request',
-          studentId: studentId || 'anonymous',
           sessionId,
           scenarioId,
           message: userMessage,

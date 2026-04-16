@@ -16,17 +16,11 @@ import { useAuth } from '@/lib/hooks/use-auth';
 import { UserAvatarDropdown } from '@/components/user-avatar-dropdown';
 import { 
   TrainingScenario, 
-  TrainingTool,
   DialogueMessage, 
   DialogueState,
   ChoiceOption 
 } from '@/lib/training/types';
 import type { CapabilityEvaluationReport } from '@/lib/capability-model/types';
-import { PTCMaterialsContainer } from '@/components/training/ptc-materials-container';
-import { PTCFloatingPanel } from '@/components/training/ptc-floating-panel';
-import { PTCTaskPanel } from '@/components/training/ptc-task-panel';
-import { PTCScoringDisplay } from '@/components/training/ptc-scoring-display';
-import type { PTC_ValidatedScene, PTC_RuntimeConfig } from '@/lib/training/ptc/ptc-types';
 
 /**
  * 任务评估结果
@@ -129,34 +123,6 @@ export default function TrainingPage() {
   
   // ⭐ 主屏渲染状态（导师助手的 HTML/白板内容）
   const [mainScreenContent, setMainScreenContent] = useState<MainScreenContent | null>(null);
-
-  // ⭐⭐ PTC-Agent 状态
-  const [ptcScene, setPtcScene] = useState<PTC_ValidatedScene | null>(null);
-  const [ptcRuntime, setPtcRuntime] = useState<PTC_RuntimeConfig | null>(null);
-  const [unlockedMaterialIds, setUnlockedMaterialIds] = useState<string[]>([]);
-
-  // 是否为 PTC 场景
-  const isPtcScenario = !!(scenario?.ptcData?.validatedScene);
-
-  // 从 scenario.ptcData 初始化 PTC 状态
-  useEffect(() => {
-    if (scenario?.ptcData) {
-      try {
-        const vs = typeof scenario.ptcData.validatedScene === 'string' 
-          ? JSON.parse(scenario.ptcData.validatedScene) 
-          : scenario.ptcData.validatedScene;
-        const rc = typeof scenario.ptcData.runtimeConfig === 'string'
-          ? JSON.parse(scenario.ptcData.runtimeConfig)
-          : scenario.ptcData.runtimeConfig;
-        setPtcScene(vs as PTC_ValidatedScene);
-        setPtcRuntime(rc as PTC_RuntimeConfig);
-        setUnlockedMaterialIds(scenario.ptcData.unlockedMaterialIds || 
-          (vs as PTC_ValidatedScene).materials?.filter(m => m.layer === 'basic').map(m => m.id) || []);
-      } catch (e) {
-        console.error('[PTC] 解析 ptcData 失败', e);
-      }
-    }
-  }, [scenario?.ptcData]);
 
   // ========================================
   // 工具内容动态生成
@@ -461,82 +427,42 @@ export default function TrainingPage() {
         // ⭐⭐ 显示评估报告弹窗
         setShowEvaluation(true);
       } else {
-        // ⭐ 评估失败时，基于对话内容生成本地评估（不造假，但给出合理推断）
-        console.warn('[能力评估] 评估报告生成失败，使用本地推断', result.error);
+        // ⭐ 评估失败时，生成空评估报告（不造假数据）
+        console.warn('[能力评估] 评估报告生成失败', result.error);
         
-        const localEval = generateLocalEvaluation(dialogues, scenario);
-        setEvaluationHistory(prev => [...prev, localEval]);
-        setFinalScore(localEval.score);
+        const emptyEvaluation: TaskEvaluationResult = {
+          taskId: 'final',
+          isCompleted: true,
+          isPassed: false,
+          score: 0,
+          feedback: result.error || '评估服务暂时不可用',
+          strengths: [],
+          improvements: [],
+          dimensionScores: {},
+        };
+        
+        setEvaluationHistory(prev => [...prev, emptyEvaluation]);
+        setFinalScore(0);
       }
     } catch (err) {
-      console.error('[能力评估] 请求失败，使用本地推断', err);
+      console.error('[能力评估] 请求失败', err);
       
-      const localEval = generateLocalEvaluation(dialogues, scenario);
-      setEvaluationHistory(prev => [...prev, localEval]);
-      setFinalScore(localEval.score);
+      // ⭐ 请求失败时，生成空评估报告（不造假数据）
+      const emptyEvaluation: TaskEvaluationResult = {
+        taskId: 'final',
+        isCompleted: true,
+        isPassed: false,
+        score: 0,
+        feedback: '评估服务暂时不可用',
+        strengths: [],
+        improvements: [],
+        dimensionScores: {},
+      };
+      
+      setEvaluationHistory(prev => [...prev, emptyEvaluation]);
+      setFinalScore(0);
     }
   }, [sessionId, scenarioId, scenario, dialogues]);
-  
-  /**
-   * ⭐ 本地评估推断（AI 评估不可用时的降级方案）
-   * 基于对话内容进行合理推断，不造假数据
-   */
-  function generateLocalEvaluation(
-    allDialogues: DialogueMessage[],
-    scenario: TrainingScenario | null
-  ): TaskEvaluationResult {
-    const studentDialogues = allDialogues.filter(d => d.speakerId === 'student');
-    const totalChars = studentDialogues.reduce((sum, d) => sum + d.content.length, 0);
-    const avgLength = studentDialogues.length > 0 ? totalChars / studentDialogues.length : 0;
-    
-    // 基础分数计算（合理推断）
-    let score = 35; // 有参与就有基础分
-    
-    if (studentDialogues.length >= 8) score += 15;
-    else if (studentDialogues.length >= 4) score += 10;
-    else if (studentDialogues.length >= 2) score += 5;
-    
-    if (avgLength >= 80) score += 15;
-    else if (avgLength >= 40) score += 10;
-    
-    const hasQuestion = studentDialogues.some(d => d.content.includes('?') || d.content.includes('？'));
-    const hasProposal = studentDialogues.some(d => 
-      d.content.includes('建议') || d.content.includes('方案') || 
-      d.content.includes('可以') || d.content.includes('应该')
-    );
-    if (hasQuestion) score += 5;
-    if (hasProposal) score += 10;
-    
-    score = Math.min(100, score);
-    const passed = score >= 60;
-    
-    const strengths: string[] = [];
-    const improvements: string[] = [];
-    
-    if (studentDialogues.length >= 6) strengths.push(`积极参与互动，共发言${studentDialogues.length}次`);
-    else improvements.push('建议更主动地与角色交流');
-    
-    if (hasProposal) strengths.push('提出了具体的方案或建议');
-    else improvements.push('尝试提出自己的方案和建议');
-    
-    if (hasQuestion) strengths.push('主动提出问题');
-    else improvements.push('可以尝试主动提问');
-    
-    return {
-      taskId: 'final',
-      isCompleted: true,
-      isPassed: passed,
-      score,
-      feedback: `在"${scenario?.title || '实训'}"中，学生共发言${studentDialogues.length}次，${passed ? '达到及格标准' : '未达到及格标准'}。${strengths.length > 0 ? strengths.join('；') + '。' : ''}${improvements.length > 0 ? improvements.join('；') + '。' : ''}`,
-      strengths,
-      improvements,
-      dimensionScores: {
-        practical_operation: Math.min(100, score + 5),
-        communication: Math.min(100, score),
-        problem_solving: Math.min(100, score - 3),
-      },
-    };
-  }
   
   /**
    * 重新开始当前任务
@@ -587,8 +513,6 @@ export default function TrainingPage() {
               scenarioId: scenario.id,
               message: '',  // 空消息触发场景开始
               dialogues: [],
-              activeCharacterIds: scenario.activeCharacterIds,
-              presenceHistory: scenario.presenceHistory,
             }),
           });
         } catch (err) {
@@ -817,15 +741,7 @@ export default function TrainingPage() {
       });
       
       if (!response.ok) {
-        // ⭐ 不抛异常，改为降级：跳过旁白，直接开始NPC对话
-        console.warn('场景开始API失败，跳过旁白直接开始');
-        setDialogueState(prev => ({
-          ...prev,
-          waitingForInput: true,
-          inputType: 'text',
-          isGenerating: false,
-        }));
-        return;
+        throw new Error('触发场景开始失败');
       }
       
       const data = await response.json();
@@ -1225,8 +1141,6 @@ export default function TrainingPage() {
                 dialogues: latestDialogues,
                 targetAgentId: pendingNextAgent.id,  // 指定下一个发言者
                 consecutiveNPCCount: pendingConsecutiveCount,  // ⭐ 传递计数
-                activeCharacterIds: scenario?.activeCharacterIds,
-                presenceHistory: scenario?.presenceHistory,
               }),
             });
             
@@ -1386,59 +1300,6 @@ export default function TrainingPage() {
                 // ⭐ 角色动作：旁白描述的角色状态变化
                 console.log('[角色动作]', data.actions);
                 // 可以在 UI 上显示角色的动作/表情变化
-              } else if (data.type === 'material_unlocked') {
-                // ⭐ PTC 材料解锁事件
-                console.log('[PTC 材料解锁]', data.material?.title);
-
-                // 添加材料解锁通知消息
-                const unlockDialogue: DialogueMessage = {
-                  id: `material-unlock-${Date.now()}`,
-                  speakerId: 'system',
-                  speakerName: '系统提示',
-                  content: `🔓 获得关键材料：${data.material?.title || '未知材料'}${data.npcDelivery ? '\n' + data.npcDelivery : ''}`,
-                  type: 'system' as any,
-                  timestamp: new Date().toISOString(),
-                };
-                setDialogues(prev => [...prev, unlockDialogue]);
-
-                // ⭐⭐ PTC：更新材料解锁状态
-                if (data.material?.id) {
-                  setUnlockedMaterialIds(prev => 
-                    prev.includes(data.material.id) ? prev : [...prev, data.material.id]
-                  );
-                }
-
-                // 更新场景的工具/材料状态
-                setScenario(prev => {
-                  if (!prev) return prev;
-                  const updatedTools: TrainingTool[] = (prev.tools || []).map(tool => {
-                    if (tool.id === data.material?.id) {
-                      return { ...tool, status: 'available' };
-                    }
-                    return tool;
-                  });
-                  // 如果工具列表中没有该材料，添加它
-                  if (!updatedTools.find(t => t.id === data.material?.id) && data.material) {
-                    updatedTools.push({
-                      id: data.material.id,
-                      capability: 'reference',
-                      title: data.material.title,
-                      description: `${data.material.type} - ${(data.material.keyPoints || []).slice(0, 2).join('、')}`,
-                      triggerCondition: { taskPhase: 0, triggerType: 'on_event', eventDescription: '通过NPC对话获取' },
-                      content: { type: 'html', html: data.material.content },
-                      status: 'available',
-                      icon: 'file',
-                    } as TrainingTool);
-                  }
-                  // 同步更新 ptcData 中的已解锁材料
-                  const updatedPtcData = prev.ptcData ? {
-                    ...prev.ptcData,
-                    unlockedMaterialIds: data.material?.id 
-                      ? [...(prev.ptcData.unlockedMaterialIds || []), data.material.id]
-                      : prev.ptcData.unlockedMaterialIds,
-                  } : prev.ptcData;
-                  return { ...prev, tools: updatedTools, ptcData: updatedPtcData };
-                });
               } else if (data.type === 'content' && currentDialogue) {
                 // ⭐⭐ 过滤 JSON 格式内容（防止显示原始 JSON 代码）
                 let contentToAdd = data.content;
@@ -1626,8 +1487,6 @@ export default function TrainingPage() {
           userRole,
           dialogues: currentDialogues,
           lastEvaluation: taskEvaluation,
-          activeCharacterIds: scenario.activeCharacterIds,
-          presenceHistory: scenario.presenceHistory,
         }),
       });
       
@@ -1803,33 +1662,6 @@ export default function TrainingPage() {
   // 正常渲染
   return (
     <div className="w-screen h-screen overflow-hidden bg-black relative">
-      {/* ⭐ 退出实训按钮（左上角） */}
-      <button
-        onClick={() => {
-          if (confirm('确定要退出实训吗？当前进度将不会保存。')) {
-            // 根据用户角色跳转到对应首页
-            const userStr = localStorage.getItem('user');
-            let homePath = '/auth';
-            if (userStr) {
-              try {
-                const u = JSON.parse(userStr);
-                if (u.role === 'teacher') homePath = '/teacher';
-                else if (u.role === 'student') homePath = '/student';
-                else if (u.role === 'platform_admin') homePath = '/platform/portal';
-                else if (u.role === 'tenant_admin') homePath = '/tenant/dashboard';
-              } catch {}
-            }
-            router.push(homePath);
-          }
-        }}
-        className="absolute top-4 left-4 z-50 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur-md border border-white/10 text-white/70 hover:text-white hover:bg-black/70 text-sm font-medium transition-all duration-200"
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        退出实训
-      </button>
-
       {/* 用户导航（右上角） */}
       <div className="absolute top-4 right-4 z-50">
         <UserAvatarDropdown
@@ -1842,6 +1674,7 @@ export default function TrainingPage() {
           } : null}
           onLogout={() => {
             logout();
+            router.push('/');
           }}
           showName={false}
         />
@@ -1875,38 +1708,6 @@ export default function TrainingPage() {
       
       {/* ⭐ 实训完成页面 */}
       {isScenarioCompleted ? (
-        isPtcScenario && ptcScene?.scoring ? (
-          <PTCScoringDisplay
-            scoringEngine={ptcRuntime?.scoringEngine}
-            scoringDef={ptcScene.scoring}
-            finalScore={finalScore}
-            isPassed={finalScore >= (ptcRuntime?.scoringEngine?.passingScore || ptcScene.scoring?.totalPassingScore || 60)}
-            currentScore={finalScore}
-            summary={evaluationHistory.length > 0 ? evaluationHistory[evaluationHistory.length - 1].feedback : ''}
-            strengths={evaluationHistory.length > 0 ? evaluationHistory[evaluationHistory.length - 1].strengths || [] : []}
-            improvements={evaluationHistory.length > 0 ? evaluationHistory[evaluationHistory.length - 1].improvements || [] : []}
-            dimensionScores={evaluationHistory.length > 0 ? evaluationHistory[evaluationHistory.length - 1].dimensionScores || {} : {}}
-            isLoading={evaluationHistory.length === 0}
-            onRestart={() => {
-              setIsScenarioCompleted(false);
-              setEvaluationHistory([]);
-              setDialogues([]);
-              setFinalScore(0);
-              setUnlockedMaterialIds(
-                ptcScene.materials?.filter(m => m.layer === 'basic').map(m => m.id) || []
-              );
-              setScenario(prev => prev ? {
-                ...prev,
-                currentTaskIndex: 0,
-                tasks: prev.tasks.map((task, idx) => ({
-                  ...task,
-                  status: idx === 0 ? 'available' as const : 'locked' as const
-                }))
-              } : null);
-            }}
-            onExit={() => window.close()}
-          />
-        ) : (
         <ScenarioComplete
           scenarioTitle={scenario.title}
           scenarioDescription={scenario.description}
@@ -1930,7 +1731,6 @@ export default function TrainingPage() {
             } : null);
           }}
         />
-        )
       ) : (
         <>
           <TrainingScene
@@ -1941,7 +1741,6 @@ export default function TrainingPage() {
             choices={currentChoices}
             attemptCount={attemptCount}
             maxAttempts={maxAttempts}
-            hideTaskPanel={isPtcScenario}
             onDialogueComplete={handleDialogueComplete}
             onAllDialoguesComplete={handleAllDialoguesComplete}
             onChoiceSelect={handleChoiceSelect}
@@ -1949,21 +1748,6 @@ export default function TrainingPage() {
             onTaskAction={handleTaskAction}
             onToolUse={handleToolUse}
           />
-          
-          {/* ⭐⭐ PTC-Agent 浮动面板：材料 + 任务 + 评分 */}
-          {isPtcScenario && ptcScene && (
-            <PTCFloatingPanel
-              ptcScene={ptcScene}
-              ptcRuntime={ptcRuntime}
-              unlockedMaterialIds={unlockedMaterialIds}
-              onMaterialClick={(materialId: string) => {
-                setActiveToolId(materialId);
-              }}
-              currentTaskIndex={scenario?.currentTaskIndex || 0}
-              isScenarioCompleted={isScenarioCompleted}
-              finalScore={finalScore}
-            />
-          )}
           
           {/* ⭐ 工具面板（NPC 通过 tool_open 动作触发，渲染真正的交互界面） */}
           {activeToolId && scenario?.tools && (() => {
@@ -2112,7 +1896,6 @@ export default function TrainingPage() {
             <MentorAssistant
               scenarioId={scenarioId}
               sessionId={sessionId}
-              studentId={user?.id}
               taskContext={scenario.tasks[scenario.currentTaskIndex] ? {
                 title: scenario.tasks[scenario.currentTaskIndex].title,
                 description: scenario.tasks[scenario.currentTaskIndex].description,

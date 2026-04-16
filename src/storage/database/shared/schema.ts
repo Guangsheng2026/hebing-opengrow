@@ -59,9 +59,8 @@ export const textbooks = pgTable(
     id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
     // 多租户字段
     tenant_id: varchar("tenant_id", { length: 50 }),
-    title: varchar("title", { length: 500 }).notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
     description: text("description"),
-    author_id: varchar("author_id", { length: 36 }),
     cover_url: varchar("cover_url", { length: 500 }),
     author_id: varchar("author_id", { length: 36 }).notNull().references(() => users.id),
     status: varchar("status", { length: 20 }).notNull().default("draft"), // 'draft' | 'published'

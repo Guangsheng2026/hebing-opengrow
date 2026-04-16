@@ -94,10 +94,9 @@ export async function GET(
     // 3. 获取教材详情
     const textbookIds = contents.filter(c => c.content_type === 'textbook').map(c => c.content_id);
     const trainingIds = contents.filter(c => c.content_type === 'training').map(c => c.content_id);
-    const classroomIds = contents.filter(c => c.content_type === 'classroom').map(c => c.content_id);
     let contentDetails: Record<string, any> = {};
     
-    logDebug('准备查询内容详情', { textbookIds, trainingIds, classroomIds });
+    logDebug('准备查询内容详情', { textbookIds, trainingIds });
     
     // 查询教材详情
     if (textbookIds.length > 0) {
@@ -124,20 +123,6 @@ export async function GET(
       
       trainings?.forEach(t => {
         contentDetails[`training_${t.id}`] = t;
-      });
-    }
-    
-    // 查询互动课堂详情
-    if (classroomIds.length > 0) {
-      const { data: classrooms, error: classroomError } = await client
-        .from('classrooms')
-        .select('id, title, description')
-        .in('id', classroomIds);
-      
-      logDebug('互动课堂查询结果', { classrooms, classroomError });
-      
-      classrooms?.forEach(c => {
-        contentDetails[`classroom_${c.id}`] = c;
       });
     }
     

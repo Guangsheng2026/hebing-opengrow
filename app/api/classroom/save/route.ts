@@ -30,15 +30,12 @@ export async function POST(request: NextRequest) {
 
     const client = getSupabaseClient();
 
-    // 截断标题到190字符（留10字符余量）
-    const title = (stage.name || '互动课堂').slice(0, 190);
-
     const classroomData = {
       id,
       textbook_id: textbook_id || null,
       chapter_id: chapter_id || null,
       author_id: author_id || null,
-      title,
+      title: stage.name || '互动课堂',
       description: stage.description || `包含 ${scenes.length} 个场景的互动课堂`,
       stage,
       scenes,
