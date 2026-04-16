@@ -3,6 +3,22 @@
 import React, { useEffect, useState, use } from 'react';
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useStageStore } from '@/lib/store/stage';
+import { saveStageData } from '@/lib/utils/stage-storage';
+import type { Stage as StageType, Scene } from '@/lib/types/stage';
+import type { ChatSession } from '@/lib/types/chat';
+
+interface ClassroomData {
+  id: string;
+  name: string;
+  description?: string;
+  status?: string;
+  openmaicId?: string;
+  embedUrl?: string;
+  stage?: StageType;
+  scenes?: Scene[];
+  created_at?: string;
+}
 
 interface ClassroomPlayerPageProps {
   params: Promise<{ id: string }>;
@@ -13,12 +29,11 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [classroomData, setClassroomData] = useState<{
-    id: string;
-    name: string;
-    openmaicId?: string;
-    embedUrl?: string;
-  } | null>(null);
+  const [classroomData, setClassroomData] = useState<ClassroomData | null>(null);
+  const [playMode, setPlayMode] = useState(false);
+
+  const stageStoreStage = useStageStore((s) => s.stage);
+  const loadFromStorage = useStageStore((s) => s.loadFromStorage);
 
   useEffect(() => {
     fetchClassroom();
@@ -39,11 +54,24 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
       const data = await response.json();
       if (data.success && data.classroom) {
         setClassroomData(data.classroom);
+
+        // 如果有本地 stage 数据（非外部 OpenMAIC 平台课堂），保存到 IndexedDB 并加载到 store
+        if (data.classroom.stage && !data.classroom.embedUrl && !data.classroom.openmaicId) {
+          await saveStageData(id, {
+            stage: data.classroom.stage,
+            scenes: data.classroom.scenes || [],
+            currentSceneId: data.classroom.scenes?.[0]?.id || null,
+            chats: [] as ChatSession[],
+          });
+          await loadFromStorage(id);
+          setPlayMode(true);
+        }
       } else {
         throw new Error(data.error || '加载课堂失败');
       }
-    } catch (err: any) {
-      setError(err.message || '加载课堂失败');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : '加载课堂失败';
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -78,11 +106,16 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
     );
   }
 
-  // 构建 OpenMAIC 嵌入 URL
-  const embedUrl = classroomData.embedUrl || 
-    (classroomData.openmaicId 
+  // 构建 OpenMAIC 嵌入 URL（仅用于外部 OpenMAIC 平台课堂）
+  const embedUrl = classroomData.embedUrl ||
+    (classroomData.openmaicId
       ? `${process.env.NEXT_PUBLIC_OPENMAIC_URL || 'https://open.maic.chat'}/stage/${classroomData.openmaicId}?embed=true`
       : null);
+
+  // 本地生成的课堂且已加载到 store → 渲染 Stage 组件
+  if (playMode && stageStoreStage?.id === id) {
+    return <StagePlayer classroomId={id} />;
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -123,4 +156,33 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
       )}
     </div>
   );
+}
+
+/**
+ * Stage 播放器组件 - 动态加载 Stage 组件
+ */
+function StagePlayer({ classroomId }: { classroomId: string }) {
+  const [StageComp, setStageComp] = useState<React.ComponentType<{
+    isEmbed?: boolean;
+    classroomId?: string;
+  }> | null>(null);
+
+  useEffect(() => {
+    import('@/components/stage').then(({ Stage }) => {
+      setStageComp(() => Stage);
+    });
+  }, []);
+
+  if (!StageComp) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <span className="text-muted-foreground">加载播放器...</span>
+        </div>
+      </div>
+    );
+  }
+
+  return <StageComp isEmbed={true} classroomId={classroomId} />;
 }
