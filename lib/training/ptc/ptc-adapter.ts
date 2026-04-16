@@ -280,6 +280,7 @@ function adaptPTCToWorldbook(
         role: char.roleTitle,
         firstImpression: char.initialEmotion,
         emotion: char.initialEmotion,
+        expression: char.initialExpression || '平静',
         demand: char.goal,
         bottomLine: char.bottomLine,
         personality: char.personality,

@@ -122,7 +122,9 @@ export interface PTC_CharacterDef {
   speakingStyle: string;
   /** 初始情绪 */
   initialEmotion: string;
-  /** 立绘生成提示词（强制！格式：外貌+穿着+姿态+场景） */
+  /** 初始表情（如：皱眉、微笑、板脸、冷笑）— 影响立绘展示 */
+  initialExpression: string;
+  /** 立绘生成提示词（强制！格式：外貌+穿着+表情+姿态） */
   portraitPrompt: string;
   /** 持有的关键材料 ID 列表 */
   heldMaterials: string[];

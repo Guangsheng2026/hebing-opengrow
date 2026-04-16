@@ -65,6 +65,7 @@ interface PTC_AIOutput {
     goal: string;
     speakingStyle: string;
     initialEmotion: string;
+    initialExpression?: string;
     portraitPrompt: string;
     exclusiveKnowledge: string[];
     unknownTopics: string[];
@@ -213,19 +214,49 @@ async function tryPTCAIGeneration(
     const skeletonSystemPrompt = `你是资深实训场景设计师。根据用户需求设计沉浸式角色扮演实训场景。
 
 核心原则：
-1. 场景必须源于真实职场，不要抽象的"实训环境"
-2. NPC必须是真人——有姓名、性格、立场、诉求、秘密
-3. 材料必须是真实的——合同、报表、政策文件，有具体数字和条款
-4. 任务必须有明确的达成/失败标准
-5. 信息差创造张力——关键信息分布在不同NPC手中
+1. 场景源于真实职场，不要抽象的"实训环境"
+2. NPC是真人——有姓名、性格、立场、诉求
+3. 材料是真实的——合同、报表、政策，有具体条款
+4. 任务有明确的达成/失败标准
+5. 信息差创造张力
 
-禁止：空话、"通用"、"相关专业"、角色写成"XX领域的XX"、任务写成"学习XX知识"
-图片禁止出现外国人、外国文字、外国地标
+禁止：
+- 禁止空话："通用""相关专业""实训"
+- 禁止角色写成"XX领域的XX"
+- 禁止任务写成"学习XX知识"
+- 图片禁止外国人、外国文字、外国地标
 
-关键：输出必须完整JSON，不要写太长，宁简勿断！
-- description/personality 等文字字段控制在50字以内
-- 每个任务2个passConditions即可
-- scoring/imagePrompts 不需要输出，后续自动生成`;
+⚠️ 内容安全（违反会被审核拦截导致输出截断！）：
+- 禁止脏话、粗口、侮辱性用语、歧视性语言
+- 禁止暴力描写、色情暗示、违法内容
+- NPC台词必须文明得体，用"怒斥""拍桌"等动作替代脏话
+- 冲突场景用利益对立、立场分歧表达，不用人身攻击
+
+⚠️ 字数约束（合理分配，既保质量又防截断）：
+| 字段 | 字数 | 说明 |
+|------|------|------|
+| studentRole.description | ≤80字 | 交代身份背景和面临的挑战 |
+| studentRole.goal | ≤50字 | 具体的可衡量目标 |
+| scene.background | ≤200字 | 交代来龙去脉，学生需要足够背景才能理解场景 |
+| character.description | ≤100字 | 人物背景、立场、与学生的关系——这驱动NPC行为，要写够 |
+| character.personality | ≤40字 | 性格关键词+具体表现 |
+| character.goal | ≤40字 | 个人诉求和动机 |
+| character.speakingStyle | ≤30字 | 说话习惯和语气 |
+| character.initialEmotion | ≤10字 | 初始情绪 |
+| character.initialExpression | ≤10字 | 初始表情（如：皱眉、微笑、板脸、冷笑） |
+| character.bottomLine | ≤30字 | 不让步的底线 |
+| character.portraitPrompt | ≤50字 | 必须包含表情描述 |
+| materialDeliveryRules.deliveryDialogue | ≤40字 | 交付台词要符合该NPC性格 |
+| material.content | ≤30字 | 仅写摘要，完整内容后续自动生成 |
+| task.description | ≤80字 | 任务描述要具体，学生需要知道该做什么 |
+
+⚠️ 必须遵守：
+- gender 字段必填（male/female），影响立绘和语音
+- portraitPrompt 必须包含表情描述（如"表情严肃""面带微笑"）
+- initialExpression 必填，学生进入场景时立绘需要显示对应表情
+- 每个 NPC 的 description/personality/goal/speakingStyle 足够详细，否则NPC无法角色扮演
+
+不需要输出 scoring 和 imagePrompts，后续自动生成。`;
 
     const skeletonUserPrompt = `需求：${userInput || demand.objectives.join('、') || demand.domain}
 ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${demand.studentRole}` : ''}
@@ -235,14 +266,14 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
 {
   "sceneType": "场景类型",
   "difficulty": "easy/medium/hard",
-  "studentRole": {"name":"姓名","roleTitle":"职务","description":"角色描述(50字内)","goal":"核心目标","gender":"male/female"},
-  "scene": {"title":"具体场景标题","background":"背景(100字)","time":"时间","location":"地点","atmosphere":"氛围"},
-  "characters": [{"name":"中文姓名","roleTitle":"职务","roleType":"stakeholder/expert/collaborator/mentor","gender":"male/female","description":"人物描述(50字内)","personality":"性格关键词","goal":"个人诉求","speakingStyle":"说话风格","initialEmotion":"情绪","portraitPrompt":"中国人立绘提示词(年龄/发型/穿着/表情,上半身腰以下到头顶,平视正面,头部在上三分之一处,9:16竖版)","exclusiveKnowledge":["关键信息"],"unknownTopics":["不知道的"],"bottomLine":"底线","heldMaterialIds":["material-key-X"],"materialDeliveryRules":[{"materialId":"material-key-X","deliveryCondition":"条件","deliveryDialogue":"台词"}]}],
-  "materials": [{"id":"material-basic-1","title":"材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要","keyPoints":["要点"],"layer":"basic","heldByNPC":null,"acquireCondition":null,"acquireHint":null},{"id":"material-key-1","title":"关键材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要","keyPoints":["要点"],"layer":"key","heldByNPC":"NPC姓名","acquireCondition":"获取条件","acquireHint":"获取提示"}],
-  "tasks": [{"title":"任务标题","description":"任务描述(50字内)","type":"discussion/choice/input/operation/analysis","objective":"目标","keyPoints":["要点"],"sequence":1,"requiredMaterials":["material-basic-1"],"passScore":60,"passConditions":[{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],"successConditions":["成功条件"],"failureConditions":["失败条件"],"scoringDimensions":[{"name":"专业知识","maxScore":40,"weight":0.4},{"name":"沟通能力","maxScore":30,"weight":0.3},{"name":"问题解决","maxScore":30,"weight":0.3}],"assessesCapabilities":[{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]}]
+  "studentRole": {"name":"姓名","roleTitle":"职务","description":"角色描述(≤80字)","goal":"核心目标(≤50字)","gender":"male/female"},
+  "scene": {"title":"具体场景标题","background":"背景(≤200字，交代来龙去脉)","time":"时间","location":"地点","atmosphere":"氛围"},
+  "characters": [{"name":"中文姓名","roleTitle":"职务","roleType":"stakeholder/expert/collaborator/mentor","gender":"male/female(必填)","description":"人物描述(≤100字，背景/立场/关系，驱动NPC行为)","personality":"性格(≤40字，关键词+具体表现)","goal":"诉求(≤40字)","speakingStyle":"说话风格(≤30字)","initialEmotion":"情绪(≤10字)","initialExpression":"表情(≤10字，如：皱眉、板脸、冷笑，必填)","portraitPrompt":"中国人立绘(≤50字，必含表情，上半身腰以下到头顶，平视正面，头部在上三分之一处，9:16竖版)","exclusiveKnowledge":["关键信息"],"unknownTopics":["不知道的"],"bottomLine":"底线(≤30字)","heldMaterialIds":["material-key-X"],"materialDeliveryRules":[{"materialId":"material-key-X","deliveryCondition":"条件","deliveryDialogue":"台词(≤40字，符合NPC性格)"}]}],
+  "materials": [{"id":"material-basic-1","title":"材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要(≤30字，完整内容后续生成)","keyPoints":["要点"],"layer":"basic","heldByNPC":null,"acquireCondition":null,"acquireHint":null},{"id":"material-key-1","title":"关键材料标题","type":"文档/合同/政策/表格/报告","content":"一句话摘要(≤30字)","keyPoints":["要点"],"layer":"key","heldByNPC":"NPC姓名","acquireCondition":"获取条件","acquireHint":"获取提示"}],
+  "tasks": [{"title":"任务标题","description":"任务描述(≤80字，具体说明学生该做什么)","type":"discussion/choice/input/operation/analysis","objective":"目标","keyPoints":["要点"],"sequence":1,"requiredMaterials":["material-basic-1"],"passScore":60,"passConditions":[{"type":"npc_interacted","description":"描述","target":2},{"type":"task_scored","description":"得分≥60","target":60}],"successConditions":["成功条件"],"failureConditions":["失败条件"],"scoringDimensions":[{"name":"专业知识","maxScore":40,"weight":0.4},{"name":"沟通能力","maxScore":30,"weight":0.3},{"name":"问题解决","maxScore":30,"weight":0.3}],"assessesCapabilities":[{"dimensionId":"practical_operation","weight":0.35},{"dimensionId":"communication","weight":0.35},{"dimensionId":"problem_solving","weight":0.3}]}]
 }
 
-注意：不要输出scoring和imagePrompts字段！不要输出任何解释文字！`;
+注意：不要输出scoring和imagePrompts！gender和initialExpression必填！`;
 
     // 调用阶段1
     let skeletonResult;
@@ -348,7 +379,7 @@ ${mat.heldByNPC ? `持有者：${mat.heldByNPC}` : '（基础材料，学员一�
 
         const contentResult = await Promise.race([
           callLLM(
-            { model: resolved.model, system: '你是专业的文档撰写助手。只输出文档内容本身，不要加标题。', prompt: contentPrompt, maxOutputTokens: 2048 },
+            { model: resolved.model, system: '你是专业的文档撰写助手。只输出文档内容本身，不要加标题。禁止脏话、侮辱性用语、暴力描写等敏感内容。', prompt: contentPrompt, maxOutputTokens: 2048 },
             `ptc-material-${i}`,
             { retries: 0 },
           ),
@@ -397,7 +428,8 @@ function buildPTCSceneFromAI(ai: PTC_AIOutput, demand: PTC_DemandOutput): PTC_Ra
     goal: char.goal,
     speakingStyle: char.speakingStyle,
     initialEmotion: char.initialEmotion,
-    portraitPrompt: char.portraitPrompt || `${char.gender === 'male' ? '男性' : '女性'}，${char.roleTitle}，专业形象，上半身腰以下到头顶，平视正面直面镜头，9:16竖版`,
+    initialExpression: char.initialExpression || '平静',
+    portraitPrompt: char.portraitPrompt || `${char.gender === 'male' ? '男性' : '女性'}，${char.roleTitle}，表情平静，上半身腰以下到头顶，平视正面直面镜头，9:16竖版`,
     heldMaterials: char.heldMaterialIds || [],
     materialDeliveryRules: char.materialDeliveryRules || [],
     exclusiveKnowledge: char.exclusiveKnowledge || [],
@@ -534,7 +566,8 @@ function buildPTCSceneFromRules(
         goal: '配合完成实训',
         speakingStyle: '正常沟通',
         initialEmotion: 'calm',
-        portraitPrompt: '中国人，30岁中国男性，短发，穿深蓝色西装，上半身腰以下到头顶，平视正面直面镜头，头部在上三分之一处，9:16竖版，中国人面孔黑发',
+        initialExpression: '平静',
+        portraitPrompt: '中国人，30岁中国男性，短发，穿深蓝色西装，表情平静，上半身腰以下到头顶，平视正面直面镜头，头部在上三分之一处，9:16竖版，中国人面孔黑发',
         heldMaterials: ['material-key-1'],
         materialDeliveryRules: [
           {

@@ -740,6 +740,7 @@ export interface ScenarioIntroduction {
     role: string;               // "客户"
     firstImpression: string;     // "声音焦急，但语气还算克制"
     emotion: string;            // "焦虑、期待"
+    expression?: string;        // "皱眉" "板脸" "冷笑" — 影响立绘表情展示
     demand: string;             // "希望尽快解决问题"
     bottomLine?: string;         // "至少退款，不接受换货"
     personality?: string;       // "急性子，但对事不对人"

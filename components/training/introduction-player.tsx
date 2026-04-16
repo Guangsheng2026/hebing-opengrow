@@ -258,6 +258,9 @@ export function IntroductionPlayer({
                         {char.personality && (
                           <p className="text-white/70 text-sm">性格：{char.personality}</p>
                         )}
+                        {char.expression && (
+                          <p className="text-white/60 text-sm">表情：{char.expression}</p>
+                        )}
                         {char.demand && (
                           <p className="text-white/70 text-sm">诉求：{char.demand}</p>
                         )}
