@@ -412,7 +412,7 @@ ${character.humanFlaw}
     const clothingDesc = character.clothing || style;
     const appearanceDesc = character.appearance || 'professional look';
     
-    return `portrait of ${character.name}, ${ageDesc} ${appearanceDesc}, wearing ${clothingDesc}, upper body, pure white background, looking at camera, photorealistic, detailed face, 4K`;
+    return `portrait of ${character.name}, ${ageDesc} Chinese ${appearanceDesc}, wearing ${clothingDesc}, Chinese face, black hair, upper body, pure white background, looking at camera, photorealistic, detailed face, NO TEXT, NO LABELS, NO ENGLISH TEXT, 4K`;
   }
 }
 
@@ -448,7 +448,7 @@ export class ImageGenerationWorkflow {
       taskId: `img-bg-${scenario.id}`,
       type: 'scene_background',
       relatedId: scenario.id,
-      prompt: scenario.background?.imagePrompt || `scene background for ${scenario.title}`,
+      prompt: scenario.background?.imagePrompt || `Chinese modern scene background for ${scenario.title}, Chinese setting, no foreign elements, no English text`,
       specification: {
         width: 1920,
         height: 1080,
@@ -466,7 +466,7 @@ export class ImageGenerationWorkflow {
       taskId: `img-portrait-${agent.npcId}`,
       type: 'character_portrait',
       relatedId: agent.npcId,
-      prompt: agent.imageGeneration?.portraitPrompt || `portrait of ${agent.name}`,
+      prompt: agent.imageGeneration?.portraitPrompt || `Chinese portrait of ${agent.name}, Chinese face, black hair, NO TEXT, NO ENGLISH TEXT`,
       specification: {
         width: 512,
         height: 768,

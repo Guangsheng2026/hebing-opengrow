@@ -254,6 +254,15 @@ imagePrompts 必须包含：
 - venue：场地/背景图提示词（场景环境，16:9）
 - portraits：每个 NPC 的立绘提示词（角色外貌+穿着+姿态，3:4 透明底）
 
+### 约束 5.1：图片提示词必须使用现代中国元素（最重要！）
+所有 imagePrompts（cover、venue、portraits）必须遵循以下规则：
+- 人物必须是中国人外貌特征（黑发、深色眼睛、东亚面孔）
+- 场景必须是中国现代场景（中国城市办公室、中国医院、中国教室等）
+- 除非用户明确要求外国场景，否则禁止出现：外国人、外国文字、外国地标、外国风格
+- 提示词用中文撰写角色外貌描述，场景描述可用中英混合
+- 立绘提示词示例："30岁中国男性，短发利落，戴银框眼镜，穿深蓝色西装白色衬衫，双臂抱胸站姿，表情严肃专业，中国人面孔"
+- 背景提示词示例："中国现代公司办公室，落地窗外可见中国城市天际线，办公桌上有中文文件和茶杯，中式商务装修风格"
+
 ### 约束 6：NPC 立绘提示词必须具体
 每个 portrait prompt 必须包含：性别、年龄段、发型、面部特征、穿着打扮、姿态、表情
 
@@ -289,7 +298,7 @@ imagePrompts 必须包含：
       "goal": "这个NPC的目标",
       "speakingStyle": "说话风格",
       "initialEmotion": "初始情绪",
-      "portraitPrompt": "立绘提示词（中文，包含外貌+穿着+姿态，如：30岁男性，短发，戴眼镜，穿深蓝色西装，站姿，表情严肃）",
+      "portraitPrompt": "立绘提示词（中文，必须是中国人外貌，如：30岁中国男性，短发，戴眼镜，穿深蓝色西装，站姿，表情严肃，中国人面孔，黑发）",
       "exclusiveKnowledge": ["该NPC知道的信息1", "该NPC知道的信息2"],
       "unknownTopics": ["该NPC不知道的话题1"],
       "bottomLine": "该NPC绝不让步的条件",
@@ -367,10 +376,10 @@ imagePrompts 必须包含：
     "gradeThresholds": {"excellent": 85, "good": 75, "pass": 60}
   },
   "imagePrompts": {
-    "cover": "封面图提示词（场景整体视觉，16:9比例，如：现代办公室内部，会议桌上放着文件，窗明几净，专业商务风格）",
-    "venue": "场地背景图提示词（场景环境，16:9比例，如：开放式办公区域，多个工位，电脑屏幕显示数据，白板上贴着便利贴）",
+    "cover": "封面图提示词（必须是中国现代场景，16:9比例，如：中国现代公司办公室内部，会议桌上放着中文文件和茶杯，窗明几净，中式商务风格）",
+    "venue": "场地背景图提示词（必须是中国现代场景，16:9比例，如：中国现代开放式办公区域，落地窗外可见中国城市天际线，工位上有电脑和中文便签，白板上贴着便利贴）",
     "portraits": [
-      {"characterName": "NPC姓名", "prompt": "立绘提示词（3:4比例，透明背景，如：30岁中国男性，短发利落，戴银框眼镜，穿深蓝色西装白色衬衫，双臂抱胸站姿，表情严肃专业）"}
+      {"characterName": "NPC姓名", "prompt": "立绘提示词（必须是中国人，3:4比例，透明背景，如：30岁中国男性，短发利落，戴银框眼镜，穿深蓝色西装白色衬衫，双臂抱胸站姿，表情严肃专业，中国人面孔黑发）"}
     ]
   }
 }
@@ -632,7 +641,7 @@ function buildPTCSceneFromRules(
       goal: idx === 0 ? '维护自身利益，同时推动问题解决' : '完成自己的工作，配合但保持立场',
       speakingStyle: idx === 0 ? '正式、直接' : '随和、务实',
       initialEmotion: 'calm' as const,
-      portraitPrompt: `${idx % 2 === 0 ? '30-40岁男性' : '25-35岁女性'}，${role.roleTitle}，${domain}领域，职业正装，${idx % 2 === 0 ? '严肃自信的表情' : '认真专注的表情'}`,
+      portraitPrompt: `中国人，${idx % 2 === 0 ? '30-40岁中国男性，短发利落' : '25-35岁中国女性，中长发'}，${role.roleTitle}，${domain}领域，职业正装，中国人面孔黑发，${idx % 2 === 0 ? '严肃自信的表情' : '认真专注的表情'}`,
       heldMaterials: [],
       materialDeliveryRules: [],
       exclusiveKnowledge: realFocusPoints.slice(idx * 2, idx * 2 + 3),
@@ -736,10 +745,15 @@ function buildPTCSceneFromRules(
     };
   });
 
-  // ---- 图片提示词 ----
+  // ---- 图片提示词（必须使用现代中国元素）----
+  const sceneLocationCN = isManagement ? `中国现代公司${domain}办公室` :
+    isNegotiation ? `中国现代商务会议室` :
+    isService ? `中国现代${domain}服务大厅` :
+    `中国现代${domain}工作场所`;
+
   const imagePrompts: PTC_ImagePrompts = {
-    cover: `${domain}场景封面，专业商务风格，${userText.slice(0, 20)}`,
-    venue: `${domain}工作场景，真实职场环境，办公区域`,
+    cover: `中国现代${domain}场景封面，${sceneLocationCN}，桌面有中文文件和茶杯，窗外可见中国城市天际线，专业商务风格，${userText.slice(0, 20)}`,
+    venue: `${sceneLocationCN}，中国现代职场环境，落地窗外可见中国城市景观，办公桌上有中文标识和电脑，真实工作氛围`,
     portraits: npcCharacters.map(char => ({
       characterId: char.id,
       characterName: char.name,

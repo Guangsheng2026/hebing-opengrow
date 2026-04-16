@@ -314,8 +314,8 @@ function enhancePortraitPrompt(params: CharacterPortraitParams): string {
   baseParts.push('front-facing, looking at camera, professional pose');
   baseParts.push('IMPORTANT: Background must be PURE WHITE RGB(255,255,255), solid color #FFFFFF');
   baseParts.push('Character must NOT wear white or very light gray clothing, use dark or colorful clothes');
-  // ⭐ 禁止生成文字（防止 AI 在图片上添加标签/说明文字）
-  baseParts.push('NO TEXT, NO LABELS, NO WRITING, NO CAPTIONS, NO CHINESE CHARACTERS, NO NUMBERS, clean portrait only');
+  // ⭐ 禁止生成文字（防止 AI 在图片上添加标签/说明文字/外国文字）
+  baseParts.push('NO TEXT, NO LABELS, NO WRITING, NO CAPTIONS, NO CHINESE CHARACTERS, NO ENGLISH TEXT, NO NUMBERS, NO SIGNS, clean portrait only');
   
   return baseParts.join(', ');
 }
@@ -669,8 +669,10 @@ function buildBackgroundPrompt(params: BackgroundImageParams): string {
   // 避免人物
   parts.push('no people, no characters, no human figures');
   
-  // 中国场景
-  parts.push('Chinese style, Asian aesthetic');
+  // ⭐ 强制中国现代场景元素
+  parts.push('Chinese modern setting, Chinese city environment');
+  parts.push('no Western architecture, no foreign landmarks, no foreign text');
+  parts.push('no English text on walls, signs, or documents');
   
   // 如果有自定义提示词
   if (params.customPrompt) {
@@ -703,9 +705,11 @@ function buildCoverPrompt(params: CoverGenerationParams): string {
   parts.push('16:9 wide banner format');
   parts.push('Chinese cinema aesthetic');
   
-  // 中国场景
-  parts.push('Asian faces, Chinese setting');
-  parts.push('no Western people, no foreign locations');
+  // ⭐ 强制中国元素
+  parts.push('Chinese modern setting, Asian faces only, Chinese people');
+  parts.push('no Western people, no foreign locations, no foreign landmarks');
+  parts.push('no English text on walls, signs, or documents');
+  parts.push('no foreign flags, no foreign architecture');
   
   // 如果有自定义提示词
   if (params.customPrompt) {

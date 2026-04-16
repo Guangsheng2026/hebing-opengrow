@@ -114,7 +114,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'open-plan workspace with glass partitions, indoor plants, and natural light from large windows',
       lighting: 'bright natural daylight, soft ambient lighting',
       style: 'professional, clean, minimalist, photorealistic',
-      fullPrompt: 'modern office interior with desks and computers, open-plan workspace with glass partitions, indoor plants, and natural light from large windows, bright natural daylight, soft ambient lighting, professional, clean, minimalist, photorealistic, 4K',
+      fullPrompt: 'Chinese modern office interior with desks and computers, open-plan workspace with glass partitions, Chinese city skyline visible through windows, Chinese documents on desks, tea cups, bright natural daylight, soft ambient lighting, professional, clean, minimalist, photorealistic, 4K',
     },
     atmosphere: 'professional',
     colorTone: {
@@ -139,7 +139,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'modern conference room with projector screen, whiteboard, ergonomic chairs, and glass walls',
       lighting: 'even lighting, some natural light from windows',
       style: 'corporate, professional, clean, photorealistic',
-      fullPrompt: 'professional meeting room with large conference table, modern conference room with projector screen, whiteboard, ergonomic chairs, and glass walls, even lighting, some natural light from windows, corporate, professional, clean, photorealistic, 4K',
+      fullPrompt: 'Chinese modern conference room with large table, projector screen, Chinese whiteboard, ergonomic chairs, glass walls, Chinese city view, even lighting, corporate, professional, clean, photorealistic, 4K',
     },
     atmosphere: 'professional',
     colorTone: {
@@ -164,7 +164,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'modern call center with headset-equipped agents, computer monitors, and organized desk spaces',
       lighting: 'bright fluorescent lighting, professional atmosphere',
       style: 'professional, organized, active, photorealistic',
-      fullPrompt: 'busy call center with multiple workstations, modern call center with headset-equipped agents, computer monitors, and organized desk spaces, bright fluorescent lighting, professional atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese modern call center with multiple workstations, Chinese agents with headsets, computer monitors, organized desk spaces, bright fluorescent lighting, professional atmosphere, photorealistic, 4K',
     },
     atmosphere: 'professional',
     colorTone: {
@@ -189,7 +189,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'modern lobby with comfortable seating, company logo, and welcoming atmosphere',
       lighting: 'warm welcoming light, natural light from entrance',
       style: 'welcoming, professional, elegant, photorealistic',
-      fullPrompt: 'elegant reception area with front desk, modern lobby with comfortable seating, company logo, and welcoming atmosphere, warm welcoming light, natural light from entrance, photorealistic, 4K',
+      fullPrompt: 'Chinese modern company reception area with front desk, comfortable seating, Chinese company logo on wall, welcoming atmosphere, warm welcoming light, natural light from entrance, photorealistic, 4K',
     },
     atmosphere: 'warm',
     colorTone: {
@@ -213,7 +213,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'elegant boardroom with polished table, comfortable chairs, and professional atmosphere',
       lighting: 'dramatic focused lighting, serious atmosphere',
       style: 'formal, professional, serious, photorealistic',
-      fullPrompt: 'formal negotiation table with two opposing sides, elegant boardroom with polished table, comfortable chairs, and professional atmosphere, dramatic focused lighting, serious atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese formal negotiation room with polished table, comfortable chairs, Chinese tea set on table, professional atmosphere, dramatic focused lighting, serious atmosphere, photorealistic, 4K',
     },
     atmosphere: 'tense',
     colorTone: {
@@ -237,7 +237,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'varies by context - could be street, park, construction site, etc.',
       lighting: 'natural daylight',
       style: 'realistic, natural, photorealistic',
-      fullPrompt: 'outdoor scene with natural environment, natural daylight, realistic, photorealistic, 4K',
+      fullPrompt: 'Chinese city outdoor scene, Chinese street with Chinese signage, natural daylight, realistic, photorealistic, 4K',
     },
     atmosphere: 'casual',
     colorTone: {
@@ -259,7 +259,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'comfortable living space with desk, laptop, and personal items',
       lighting: 'warm home lighting, relaxed atmosphere',
       style: 'cozy, personal, comfortable, photorealistic',
-      fullPrompt: 'cozy home interior with home office setup, comfortable living space with desk, laptop, and personal items, warm home lighting, relaxed atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese modern home interior with home office setup, Chinese living space with desk, laptop, tea cup, warm home lighting, relaxed atmosphere, photorealistic, 4K',
     },
     atmosphere: 'warm',
     colorTone: {
@@ -283,7 +283,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'well-organized store with product displays, checkout counter, and customer service area',
       lighting: 'bright retail lighting, inviting atmosphere',
       style: 'modern, clean, commercial, photorealistic',
-      fullPrompt: 'modern retail store interior, well-organized store with product displays, checkout counter, and customer service area, bright retail lighting, inviting atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese modern retail store interior, well-organized store with product displays, Chinese price tags, checkout counter, customer service area, bright retail lighting, inviting atmosphere, photorealistic, 4K',
     },
     atmosphere: 'modern',
     colorTone: {
@@ -308,7 +308,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'upscale restaurant with tables, ambient lighting, and refined atmosphere',
       lighting: 'warm ambient lighting, intimate atmosphere',
       style: 'elegant, sophisticated, warm, photorealistic',
-      fullPrompt: 'elegant restaurant interior, upscale restaurant with tables, ambient lighting, and refined atmosphere, warm ambient lighting, intimate atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese elegant restaurant interior, upscale Chinese restaurant with round tables, Chinese tea set, ambient lighting, refined atmosphere, photorealistic, 4K',
     },
     atmosphere: 'warm',
     colorTone: {
@@ -330,7 +330,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'clean medical facility with equipment, patient areas, and professional staff',
       lighting: 'bright clinical lighting, sterile environment',
       style: 'clean, professional, clinical, photorealistic',
-      fullPrompt: 'modern hospital interior, clean medical facility with equipment, patient areas, and professional staff, bright clinical lighting, sterile environment, photorealistic, 4K',
+      fullPrompt: 'Chinese modern hospital interior, clean medical facility with Chinese signage, equipment, patient areas, bright clinical lighting, sterile environment, photorealistic, 4K',
     },
     atmosphere: 'professional',
     colorTone: {
@@ -352,7 +352,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'educational setting with desks, whiteboard, and learning materials',
       lighting: 'bright natural light, conducive to learning',
       style: 'educational, clean, organized, photorealistic',
-      fullPrompt: 'modern classroom interior, educational setting with desks, whiteboard, and learning materials, bright natural light, conducive to learning, photorealistic, 4K',
+      fullPrompt: 'Chinese modern classroom interior, educational setting with desks, Chinese whiteboard with Chinese text, learning materials, bright natural light, conducive to learning, photorealistic, 4K',
     },
     atmosphere: 'casual',
     colorTone: {
@@ -376,7 +376,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'dignified courtroom with judges bench, witness stand, and legal proceedings setup',
       lighting: 'formal lighting, serious atmosphere',
       style: 'formal, authoritative, dignified, photorealistic',
-      fullPrompt: 'formal courtroom interior, dignified courtroom with judges bench, witness stand, and legal proceedings setup, formal lighting, serious atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese courtroom interior, Chinese national emblem on wall, judges bench, witness stand, Chinese legal proceedings setup, formal lighting, serious atmosphere, photorealistic, 4K',
     },
     atmosphere: 'tense',
     colorTone: {
@@ -398,7 +398,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'industrial setting with machinery, safety equipment, and production lines',
       lighting: 'bright industrial lighting, functional atmosphere',
       style: 'industrial, functional, realistic, photorealistic',
-      fullPrompt: 'modern factory workshop, industrial setting with machinery, safety equipment, and production lines, bright industrial lighting, functional atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese modern factory workshop, industrial setting with Chinese safety signage, machinery, production lines, bright industrial lighting, functional atmosphere, photorealistic, 4K',
     },
     atmosphere: 'professional',
     colorTone: {
@@ -420,7 +420,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'digital meeting space with screen sharing and participant windows',
       lighting: 'screen glow, modern digital atmosphere',
       style: 'digital, modern, tech-focused, photorealistic',
-      fullPrompt: 'video conference interface with multiple participants, digital meeting space with screen sharing and participant windows, screen glow, modern digital atmosphere, photorealistic, 4K',
+      fullPrompt: 'Chinese video conference interface with Chinese participants, digital meeting space with screen sharing, Chinese UI text, screen glow, modern digital atmosphere, photorealistic, 4K',
     },
     atmosphere: 'modern',
     colorTone: {
@@ -444,7 +444,7 @@ export const LOCATION_TEMPLATES: Record<SceneType, LocationTemplate> = {
       environment: 'custom environment',
       lighting: 'appropriate lighting',
       style: 'realistic, photorealistic',
-      fullPrompt: 'custom scene, custom environment, appropriate lighting, realistic, photorealistic, 4K',
+      fullPrompt: 'Chinese custom scene, Chinese modern environment, appropriate lighting, realistic, photorealistic, 4K',
     },
     atmosphere: 'professional',
     colorTone: {
@@ -502,6 +502,8 @@ export function inferSceneType(taskDescription: string): SceneType {
 
 /**
  * 生成场景图片提示词
+ * 
+ * ⭐ 所有图片提示词默认使用现代中国元素，除非用户明确指定外国场景
  */
 export function generateSceneImagePrompt(
   sceneType: SceneType,
@@ -509,9 +511,12 @@ export function generateSceneImagePrompt(
 ): string {
   const template = getLocationTemplate(sceneType);
   
+  // ⭐ 中国元素强制约束
+  const CHINA_CONSTRAINTS = 'Chinese modern setting, no foreign people, no English text on walls or signs, no Western architecture landmarks, Chinese city environment, photorealistic, 4K';
+  
   if (customDescription) {
-    return `${customDescription}, ${template.imagePrompt.style}, photorealistic, 4K`;
+    return `${customDescription}, ${template.imagePrompt.style}, ${CHINA_CONSTRAINTS}`;
   }
   
-  return template.imagePrompt.fullPrompt;
+  return `${template.imagePrompt.fullPrompt}, ${CHINA_CONSTRAINTS}`;
 }

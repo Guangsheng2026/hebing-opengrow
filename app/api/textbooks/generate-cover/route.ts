@@ -101,8 +101,11 @@ function buildCoverPrompt(title: string, author?: string): string {
 - Clean, uncluttered layout with breathing room
 - Subject-appropriate visual metaphor that is elegant, not literal
 - Timeless academic aesthetic that will not look dated
+- MUST use Chinese modern style, no Western/foreign visual elements
+- No foreign flags, no foreign landmarks, no foreign architecture
+- No English text except the book title if needed
 
-Generate a stunning, professional textbook cover that would proudly sit on a university bookstore shelf. The focus is on 3D realism, material quality, and sophisticated design - making it look like a photograph of an actual published book.`;
+Generate a stunning, professional Chinese textbook cover that would proudly sit on a Chinese university bookstore shelf. The focus is on 3D realism, material quality, and sophisticated Chinese academic design - making it look like a photograph of an actual published Chinese book.`;
 }
 
 /**
