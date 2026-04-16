@@ -99,6 +99,21 @@ export interface TrainingScenario {
    * 场景相关的知识实体和关系
    */
   knowledgeGraph?: any;
+
+  // ===== PTC-Agent 数据 =====
+
+  /**
+   * PTC 实训数据（PTC-Agent 生成场景专用）
+   * 包含材料分层、量化任务、评分规则、运行时配置
+   */
+  ptcData?: {
+    /** 校验通过的场景数据 */
+    validatedScene: any; // PTC_ValidatedScene
+    /** 运行时配置 */
+    runtimeConfig: any; // PTC_RuntimeConfig
+    /** 已解锁的关键材料 ID 列表 */
+    unlockedMaterialIds?: string[];
+  };
 }
 
 /**

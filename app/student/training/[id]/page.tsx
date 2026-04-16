@@ -22,6 +22,10 @@ import {
   ChoiceOption 
 } from '@/lib/training/types';
 import type { CapabilityEvaluationReport } from '@/lib/capability-model/types';
+import { PTCMaterialsContainer } from '@/components/training/ptc-materials-container';
+import { PTCTaskPanel } from '@/components/training/ptc-task-panel';
+import { PTCScoringDisplay } from '@/components/training/ptc-scoring-display';
+import type { PTC_ValidatedScene, PTC_RuntimeConfig } from '@/lib/training/ptc/ptc-types';
 
 /**
  * 任务评估结果
@@ -124,6 +128,36 @@ export default function TrainingPage() {
   
   // ⭐ 主屏渲染状态（导师助手的 HTML/白板内容）
   const [mainScreenContent, setMainScreenContent] = useState<MainScreenContent | null>(null);
+
+  // ⭐⭐ PTC-Agent 状态
+  const [ptcScene, setPtcScene] = useState<PTC_ValidatedScene | null>(null);
+  const [ptcRuntime, setPtcRuntime] = useState<PTC_RuntimeConfig | null>(null);
+  const [unlockedMaterialIds, setUnlockedMaterialIds] = useState<string[]>([]);
+  const [showPTCTaskPanel, setShowPTCTaskPanel] = useState(false);
+  const [showPtcMaterials, setShowPtcMaterials] = useState(false);
+
+  // 是否为 PTC 场景
+  const isPtcScenario = !!(scenario?.ptcData?.validatedScene);
+
+  // 从 scenario.ptcData 初始化 PTC 状态
+  useEffect(() => {
+    if (scenario?.ptcData) {
+      try {
+        const vs = typeof scenario.ptcData.validatedScene === 'string' 
+          ? JSON.parse(scenario.ptcData.validatedScene) 
+          : scenario.ptcData.validatedScene;
+        const rc = typeof scenario.ptcData.runtimeConfig === 'string'
+          ? JSON.parse(scenario.ptcData.runtimeConfig)
+          : scenario.ptcData.runtimeConfig;
+        setPtcScene(vs as PTC_ValidatedScene);
+        setPtcRuntime(rc as PTC_RuntimeConfig);
+        setUnlockedMaterialIds(scenario.ptcData.unlockedMaterialIds || 
+          (vs as PTC_ValidatedScene).materials?.filter(m => m.layer === 'basic').map(m => m.id) || []);
+      } catch (e) {
+        console.error('[PTC] 解析 ptcData 失败', e);
+      }
+    }
+  }, [scenario?.ptcData]);
 
   // ========================================
   // 工具内容动态生成
@@ -1316,6 +1350,13 @@ export default function TrainingPage() {
                 };
                 setDialogues(prev => [...prev, unlockDialogue]);
 
+                // ⭐⭐ PTC：更新材料解锁状态
+                if (data.material?.id) {
+                  setUnlockedMaterialIds(prev => 
+                    prev.includes(data.material.id) ? prev : [...prev, data.material.id]
+                  );
+                }
+
                 // 更新场景的工具/材料状态
                 setScenario(prev => {
                   if (!prev) return prev;
@@ -1338,7 +1379,14 @@ export default function TrainingPage() {
                       icon: 'file',
                     } as TrainingTool);
                   }
-                  return { ...prev, tools: updatedTools };
+                  // 同步更新 ptcData 中的已解锁材料
+                  const updatedPtcData = prev.ptcData ? {
+                    ...prev.ptcData,
+                    unlockedMaterialIds: data.material?.id 
+                      ? [...(prev.ptcData.unlockedMaterialIds || []), data.material.id]
+                      : prev.ptcData.unlockedMaterialIds,
+                  } : prev.ptcData;
+                  return { ...prev, tools: updatedTools, ptcData: updatedPtcData };
                 });
               } else if (data.type === 'content' && currentDialogue) {
                 // ⭐⭐ 过滤 JSON 格式内容（防止显示原始 JSON 代码）
@@ -1748,6 +1796,45 @@ export default function TrainingPage() {
       
       {/* ⭐ 实训完成页面 */}
       {isScenarioCompleted ? (
+        isPtcScenario && ptcScene?.scoring ? (
+          <div className="min-h-screen flex flex-col items-center justify-center bg-background p-8">
+            <PTCScoringDisplay
+              scoringEngine={ptcRuntime?.scoringEngine}
+              scoringDef={ptcScene.scoring}
+              currentScore={finalScore}
+            />
+            <div className="mt-6 flex gap-4">
+              <button
+                onClick={() => {
+                  setIsScenarioCompleted(false);
+                  setEvaluationHistory([]);
+                  setDialogues([]);
+                  setFinalScore(0);
+                  setUnlockedMaterialIds(
+                    ptcScene.materials?.filter(m => m.layer === 'basic').map(m => m.id) || []
+                  );
+                  setScenario(prev => prev ? {
+                    ...prev,
+                    currentTaskIndex: 0,
+                    tasks: prev.tasks.map((task, idx) => ({
+                      ...task,
+                      status: idx === 0 ? 'available' as const : 'locked' as const
+                    }))
+                  } : null);
+                }}
+                className="px-6 py-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 font-medium"
+              >
+                重新开始
+              </button>
+              <button
+                onClick={() => window.close()}
+                className="px-6 py-3 rounded-lg border border-border text-foreground hover:bg-muted font-medium"
+              >
+                退出实训
+              </button>
+            </div>
+          </div>
+        ) : (
         <ScenarioComplete
           scenarioTitle={scenario.title}
           scenarioDescription={scenario.description}
@@ -1771,6 +1858,7 @@ export default function TrainingPage() {
             } : null);
           }}
         />
+        )
       ) : (
         <>
           <TrainingScene
@@ -1788,6 +1876,69 @@ export default function TrainingPage() {
             onTaskAction={handleTaskAction}
             onToolUse={handleToolUse}
           />
+          
+          {/* ⭐⭐ PTC-Agent 侧边面板：材料 + 任务 + 评分 */}
+          {isPtcScenario && ptcScene && (
+            <div className="fixed right-0 top-16 bottom-0 w-80 z-20 flex flex-col gap-2 p-2 overflow-y-auto bg-background/95 backdrop-blur-sm border-l border-border">
+              {/* 材料分层面板 */}
+              <div className="rounded-lg border border-border bg-card p-2">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-sm font-semibold text-foreground">材料库</h3>
+                  <button 
+                    onClick={() => setShowPtcMaterials(!showPtcMaterials)}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    {showPtcMaterials ? '收起' : '展开'}
+                  </button>
+                </div>
+                {showPtcMaterials && (
+                  <PTCMaterialsContainer
+                    materials={ptcScene.materials}
+                    unlockRules={ptcRuntime?.materialUnlockRules}
+                    acquiredMaterialIds={new Set(unlockedMaterialIds)}
+                    npcNameMap={Object.fromEntries(
+                      ptcScene.characters.map(c => [c.id, c.name])
+                    )}
+                    onMaterialClick={(materialId: string) => {
+                      setActiveToolId(materialId);
+                    }}
+                  />
+                )}
+              </div>
+              
+              {/* 量化任务面板 */}
+              <div className="rounded-lg border border-border bg-card p-2">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-sm font-semibold text-foreground">任务进度</h3>
+                  <button 
+                    onClick={() => setShowPTCTaskPanel(!showPTCTaskPanel)}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    {showPTCTaskPanel ? '收起' : '展开'}
+                  </button>
+                </div>
+                {showPTCTaskPanel && ptcRuntime && (
+                  <PTCTaskPanel
+                    tasks={ptcScene.tasks}
+                    currentTaskIndex={scenario?.currentTaskIndex || 0}
+                    acquiredMaterialIds={new Set(unlockedMaterialIds)}
+                    progressMonitors={ptcRuntime.taskProgressMonitors}
+                  />
+                )}
+              </div>
+              
+              {/* 评分展示 */}
+              {isScenarioCompleted && ptcScene.scoring && (
+                <div className="rounded-lg border border-border bg-card p-2">
+                  <PTCScoringDisplay
+                    scoringEngine={ptcRuntime?.scoringEngine}
+                    scoringDef={ptcScene.scoring}
+                    currentScore={finalScore}
+                  />
+                </div>
+              )}
+            </div>
+          )}
           
           {/* ⭐ 工具面板（NPC 通过 tool_open 动作触发，渲染真正的交互界面） */}
           {activeToolId && scenario?.tools && (() => {
