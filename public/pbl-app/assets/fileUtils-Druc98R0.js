@@ -1,0 +1,1 @@
+function e(e,t){let n=e.split(`.`).pop()||``,r=Date.now(),i=Math.random().toString(36).substring(2,8);return`${t?`${t}_`:``}${r}_${i}.${n}`.toLowerCase()}function t(e){if(e===0)return`0 B`;let t=1024,n=[`B`,`KB`,`MB`,`GB`],r=Math.floor(Math.log(e)/Math.log(t));return Math.round(e/t**+r*100)/100+` `+n[r]}export{e as n,t};

@@ -1,0 +1,1 @@
+import{At as e,Lt as t,Zt as n}from"./index-CN1e1EUZ.js";var r=n(t(),1);function i({className:t,...n}){return(0,r.jsx)(`div`,{className:e(`animate-pulse rounded-md bg-primary/10`,t),...n})}export{i as t};

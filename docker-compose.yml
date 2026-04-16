@@ -1,0 +1,135 @@
+# ============================================================
+# AI智能教学平台 - Docker Compose 配置
+# ============================================================
+
+services:
+  # ============================================================
+  # Web 应用服务
+  # ============================================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-teaching-app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/ai_teaching
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=ai_teaching
+      - DATABASE_USER=postgres
+      - DATABASE_PASSWORD=${POSTGRES_PASSWORD}
+      - STORAGE_TYPE=minio
+      - MINIO_ENDPOINT=minio
+      - MINIO_PORT=9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_BUCKET=ai-teaching
+      - MINIO_USE_SSL=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - ai-teaching-network
+    volumes:
+      - app-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ============================================================
+  # PostgreSQL 数据库服务
+  # ============================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: ai-teaching-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=ai_teaching
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./supabase/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - ai-teaching-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_teaching"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================
+  # MinIO 对象存储服务
+  # ============================================================
+  minio:
+    image: minio/minio:latest
+    container_name: ai-teaching-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ACCESS_KEY}
+      - MINIO_ROOT_PASSWORD=${MINIO_SECRET_KEY}
+    ports:
+      - "9000:9000"   # API 端口
+      - "9001:9001"   # Console 端口
+    volumes:
+      - minio-data:/data
+    networks:
+      - ai-teaching-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+
+  # ============================================================
+  # MinIO 初始化 (创建 bucket)
+  # ============================================================
+  minio-init:
+    image: minio/mc:latest
+    container_name: ai-teaching-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+        mc alias set myminio http://minio:9000 ${MINIO_ACCESS_KEY} ${MINIO_SECRET_KEY};
+        mc mb myminio/ai-teaching --ignore-existing;
+        mc anonymous set download myminio/ai-teaching/public;
+        exit 0;
+      "
+    networks:
+      - ai-teaching-network
+
+# ============================================================
+# 网络配置
+# ============================================================
+networks:
+  ai-teaching-network:
+    driver: bridge
+    name: ai-teaching-network
+
+# ============================================================
+# 数据卷配置
+# ============================================================
+volumes:
+  postgres-data:
+    name: ai-teaching-postgres-data
+  minio-data:
+    name: ai-teaching-minio-data
+  app-uploads:
+    name: ai-teaching-app-uploads

@@ -1,0 +1,1 @@
+import{Gt as e,Lt as t,Pt as n,Vt as r,Zt as i}from"./index-CN1e1EUZ.js";import"./api-CIYH_xru.js";import"./skeleton-CyNY6BHY.js";import a from"./Home-C0mLThvz.js";var o=i(e(),1),s=i(t(),1),c=()=>{let{profile:e,user:t}=n(),i=r();return(0,o.useEffect)(()=>{t&&e?.role===`student`&&i(`/dashboard`,{replace:!0})},[t,e,i]),(0,s.jsx)(a,{})};export{c as default};

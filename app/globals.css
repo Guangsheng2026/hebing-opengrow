@@ -1,0 +1,468 @@
+/**
+ * 书房晨光 - AI智能教学平台设计系统
+ * 
+ * 设计理念：清晨的阳光透过米白色纱帘洒进书房，木质书架散发着温润的光泽，
+ * 一杯热咖啡在桌上冒着袅袅白气。书虫从书堆里探出头来——这是知识的温度。
+ * 
+ * 拒绝：科技蓝、紫色渐变、冷色调、霓虹光效
+ * 拥抱：暖木色、奶油白、晨光橙、薄荷绿书签
+ */
+
+@import url('https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@200..900&family=LXGW+WenKai:wght@300;400;500;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@theme inline {
+  /* 🎨 自定义颜色 - 书房晨光设计系统 */
+  --color-morning-orange: oklch(0.70 0.14 50);       /* 晨光橙 - 主色 */
+  --color-warm-wood: oklch(0.55 0.10 45);            /* 暖木色 - 文字/边框 */
+  --color-cream-white: oklch(0.985 0.005 85);        /* 奶油白 - 背景 */
+  --color-mint-green: oklch(0.60 0.12 150);          /* 薄荷绿 - 成功 */
+  --color-coral-red: oklch(0.60 0.18 20);            /* 珊瑚红 - 错误 */
+  --color-sky-blue: oklch(0.75 0.10 200);            /* 天蓝 - 信息 */
+
+  /* 标准主题色 */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --font-sans: "LXGW WenKai", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-serif: "Noto Serif SC", "Songti SC", "SimSun", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --shadow-2xs: 0px 1px 2px 0px hsl(35 30% 30% / 0.03);
+  --shadow-xs: 0px 1px 2px 0px hsl(35 30% 30% / 0.03);
+  --shadow-sm: 0px 1px 2px 0px hsl(35 30% 30% / 0.05), 0px 1px 2px -1px hsl(35 30% 30% / 0.05);
+  --shadow-md: 0px 1px 2px 0px hsl(35 30% 30% / 0.05), 0px 2px 4px -1px hsl(35 30% 30% / 0.05);
+  --shadow-lg: 0px 1px 2px 0px hsl(35 30% 30% / 0.05), 0px 4px 6px -1px hsl(35 30% 30% / 0.05);
+  --shadow-xl: 0px 1px 2px 0px hsl(35 30% 30% / 0.05), 0px 8px 10px -1px hsl(35 30% 30% / 0.05);
+  --shadow-2xl: 0px 1px 2px 0px hsl(35 30% 30% / 0.12);
+  --shadow-warm: 0px 4px 20px 0px hsl(35 50% 50% / 0.15);
+}
+
+:root {
+  /* 🌅 背景：奶油白/象牙白 - 像书页 */
+  --background: oklch(0.985 0.005 85);
+  --foreground: oklch(0.25 0.02 40);
+  
+  /* 📖 卡片：温暖的白色 */
+  --card: oklch(0.995 0.002 80);
+  --card-foreground: oklch(0.25 0.02 40);
+  --popover: oklch(0.995 0.002 80);
+  --popover-foreground: oklch(0.25 0.02 40);
+  
+  /* 🌸 主色：暖橙/杏色 - 像晨光 */
+  --primary: oklch(0.70 0.14 50);
+  --primary-foreground: oklch(0.99 0.01 80);
+  
+  /* 🪵 辅助：暖木色 - 像书架 */
+  --secondary: oklch(0.85 0.04 55);
+  --secondary-foreground: oklch(0.35 0.06 45);
+  
+  /* 📚 柔和灰 - 像旧书页 */
+  --muted: oklch(0.94 0.01 75);
+  --muted-foreground: oklch(0.50 0.02 50);
+  
+  /* 🌿 点缀：薄荷绿 - 像书签 */
+  --accent: oklch(0.88 0.08 150);
+  --accent-foreground: oklch(0.30 0.08 140);
+  
+  /* 🔴 警告：柔和红 */
+  --destructive: oklch(0.60 0.18 20);
+  
+  /* 边框和输入 */
+  --border: oklch(0.88 0.02 70);
+  --input: oklch(0.92 0.02 70);
+  --ring: oklch(0.70 0.14 50 / 40%);
+  
+  /* 📊 图表色系 */
+  --chart-1: oklch(0.70 0.14 50);  /* 晨光橙 */
+  --chart-2: oklch(0.65 0.10 35);  /* 木棕色 */
+  --chart-3: oklch(0.60 0.12 150); /* 薄荷绿 */
+  --chart-4: oklch(0.55 0.10 30);  /* 深木色 */
+  --chart-5: oklch(0.75 0.08 60);  /* 浅杏色 */
+  
+  /* 侧边栏 */
+  --sidebar: oklch(0.97 0.005 75);
+  --sidebar-foreground: oklch(0.30 0.02 40);
+  --sidebar-primary: oklch(0.70 0.14 50);
+  --sidebar-primary-foreground: oklch(0.99 0.01 80);
+  --sidebar-accent: oklch(0.92 0.02 70);
+  --sidebar-accent-foreground: oklch(0.70 0.14 50);
+  --sidebar-border: oklch(0.90 0.02 70);
+  --sidebar-ring: oklch(0.70 0.14 50 / 30%);
+  
+  --radius: 0.75rem;
+  
+  /* 🌟 特殊装饰色 */
+  --gold: oklch(0.78 0.12 70);           /* 金色 - 像阳光 */
+  --gold-foreground: oklch(0.30 0.04 50);
+  --gold-muted: oklch(0.85 0.06 75);
+  --copper: oklch(0.55 0.10 40);         /* 铜色 - 像老式台灯 */
+  --ivory: oklch(0.97 0.008 80);         /* 象牙白 */
+  --forest: oklch(0.45 0.10 145);        /* 森林绿 - 像盆栽 */
+  --terracotta: oklch(0.55 0.12 30);     /* 赤陶色 - 像花盆 */
+  --cream: oklch(0.95 0.02 80);          /* 奶油色 */
+  --amber: oklch(0.75 0.15 65);          /* 琥珀色 - 像蜂蜜 */
+}
+
+/* 🌙 暗色模式 - 温暖的夜晚书房 */
+.dark {
+  --background: oklch(0.18 0.015 55);
+  --foreground: oklch(0.92 0.01 70);
+  --card: oklch(0.22 0.02 55);
+  --card-foreground: oklch(0.92 0.01 70);
+  --popover: oklch(0.22 0.02 55);
+  --popover-foreground: oklch(0.92 0.01 70);
+  --primary: oklch(0.72 0.14 55);
+  --primary-foreground: oklch(0.18 0.015 55);
+  --secondary: oklch(0.28 0.03 50);
+  --secondary-foreground: oklch(0.85 0.02 65);
+  --muted: oklch(0.26 0.02 55);
+  --muted-foreground: oklch(0.65 0.02 65);
+  --accent: oklch(0.50 0.10 150);
+  --accent-foreground: oklch(0.92 0.01 70);
+  --destructive: oklch(0.65 0.18 25);
+  --border: oklch(0.30 0.02 55);
+  --input: oklch(0.28 0.02 55);
+  --ring: oklch(0.72 0.14 55 / 40%);
+  --chart-1: oklch(0.72 0.14 55);
+  --chart-2: oklch(0.65 0.10 45);
+  --chart-3: oklch(0.55 0.10 150);
+  --chart-4: oklch(0.50 0.08 40);
+  --chart-5: oklch(0.75 0.08 60);
+  --sidebar: oklch(0.20 0.018 55);
+  --sidebar-foreground: oklch(0.85 0.01 70);
+  --sidebar-primary: oklch(0.72 0.14 55);
+  --sidebar-primary-foreground: oklch(0.18 0.015 55);
+  --sidebar-accent: oklch(0.28 0.02 55);
+  --sidebar-accent-foreground: oklch(0.72 0.14 55);
+  --sidebar-border: oklch(0.28 0.02 55);
+  --sidebar-ring: oklch(0.72 0.14 55 / 30%);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-feature-settings: "kern" 1, "liga" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* 📝 标题字体 - 宋体风格，更有文化感 */
+.font-display {
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  font-optical-sizing: auto;
+  font-display: swap;
+}
+
+/* ✨ 有机流动动画 - 像书页翻动 */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(0.5deg); }
+}
+
+@keyframes page-flip {
+  0% { transform: perspective(1000px) rotateY(0deg); }
+  100% { transform: perspective(1000px) rotateY(-180deg); }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.02); opacity: 1; }
+}
+
+@keyframes glow-warm {
+  0%, 100% { box-shadow: 0 0 20px oklch(0.70 0.14 50 / 20%); }
+  50% { box-shadow: 0 0 30px oklch(0.70 0.14 50 / 30%); }
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+.animate-breathe {
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.animate-glow-warm {
+  animation: glow-warm 3s ease-in-out infinite;
+}
+
+/* 🎨 装饰元素 */
+.ornament-top::before,
+.ornament-bottom::after {
+  content: '❦';
+  font-size: 1.25rem;
+  color: var(--gold);
+  opacity: 0.5;
+}
+
+.ornament-line {
+  background: linear-gradient(90deg, transparent, var(--gold-muted), transparent);
+  height: 1px;
+}
+
+/* 🃏 卡片装饰边框 */
+.card-ornate {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow-warm);
+}
+
+.card-ornate::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--gold-muted) 0%, transparent 50%, var(--gold-muted) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+/* 🌿 有机形状 - 像叶子、书签 */
+.organic-shape {
+  border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+}
+
+.organic-shape-alt {
+  border-radius: 40% 60% 70% 30% / 40% 70% 30% 60%;
+}
+
+/* 📖 书签效果 */
+.bookmark {
+  position: relative;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--forest) 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+}
+
+/* 🌅 晨光渐变背景 */
+.morning-gradient {
+  background: linear-gradient(
+    180deg,
+    oklch(0.99 0.005 85) 0%,
+    oklch(0.97 0.01 80) 30%,
+    oklch(0.95 0.015 75) 60%,
+    oklch(0.93 0.02 70) 100%
+  );
+}
+
+/* 📚 书架木纹背景 */
+.wood-texture {
+  background-color: var(--secondary);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 2px,
+    oklch(0.82 0.035 55 / 30%) 2px,
+    oklch(0.82 0.035 55 / 30%) 4px
+  );
+}
+
+/* 📄 纸张纹理 */
+.paper-texture {
+  background-color: var(--background);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+  background-blend-mode: soft-light;
+  background-size: 200px;
+}
+
+/* 🔖 标签样式 */
+.tag {
+  @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  transition: all 0.2s ease;
+}
+
+.tag:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px oklch(0.60 0.12 150 / 20%);
+}
+
+/* 🔘 按钮样式 */
+.btn-primary {
+  @apply inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-all duration-200;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 2px 8px oklch(0.70 0.14 50 / 25%);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px oklch(0.70 0.14 50 / 35%);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px oklch(0.70 0.14 50 / 20%);
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-all duration-200;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
+}
+
+/* 📌 输入框样式 */
+.input-warm {
+  @apply w-full px-4 py-2.5 rounded-lg border transition-all duration-200;
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.input-warm:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px oklch(0.70 0.14 50 / 20%);
+}
+
+.input-warm::placeholder {
+  color: var(--muted-foreground);
+}
+
+/* 🐛 书虫IP形象容器 */
+.bookworm-avatar {
+  @apply relative rounded-full overflow-hidden;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--forest) 100%);
+  box-shadow: 0 4px 12px oklch(0.45 0.10 145 / 30%);
+}
+
+.bookworm-avatar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 60%, oklch(0 0 0 / 10%) 100%);
+}
+
+/* 🎯 状态指示器 */
+.status-dot {
+  @apply w-2 h-2 rounded-full;
+  background: var(--primary);
+  animation: breathe 2s ease-in-out infinite;
+}
+
+.status-dot.success {
+  background: oklch(0.65 0.15 145);
+}
+
+.status-dot.warning {
+  background: oklch(0.72 0.15 70);
+}
+
+.status-dot.error {
+  background: var(--destructive);
+}
+
+/* 📊 进度条 */
+.progress-warm {
+  @apply h-2 rounded-full overflow-hidden;
+  background: var(--muted);
+}
+
+.progress-warm-bar {
+  @apply h-full rounded-full transition-all duration-500;
+  background: linear-gradient(90deg, var(--primary), var(--amber));
+}
+
+/* 🎠 跑马灯 */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+}
+
+/* 📜 滚动条美化 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--muted);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--secondary);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* 🖼️ 选中文本样式 */
+::selection {
+  background: oklch(0.70 0.14 50 / 30%);
+  color: inherit;
+}
+
+/* 🎨 打印样式 */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+  
+  .no-print {
+    display: none !important;
+  }
+}
