@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSettingsStore } from '@/lib/store/settings';
 import { PROVIDERS } from '@/lib/ai/providers';
 import type { ProviderId } from '@/lib/ai/providers';
@@ -13,12 +13,27 @@ import type { ProviderId } from '@/lib/ai/providers';
 export function ServerProvidersInit() {
   const fetchServerProviders = useSettingsStore((state) => state.fetchServerProviders);
   const providerId = useSettingsStore((state) => state.providerId);
-  const modelId = useSettingsStore((state) => state.modelId);
   const providersConfig = useSettingsStore((state) => state.providersConfig);
   const setModel = useSettingsStore((state) => state.setModel);
+  const hasFetchedRef = useRef(false);
+  const hasCheckedProviderRef = useRef(false);
 
+  // 仅在挂载时执行一次：获取服务端 provider 配置
   useEffect(() => {
-    // 强制修复：如果当前 provider 需要 API Key 但未配置，切换到 coze
+    if (!hasFetchedRef.current) {
+      hasFetchedRef.current = true;
+      fetchServerProviders();
+    }
+  }, [fetchServerProviders]);
+
+  // 仅在挂载时执行一次：检查是否需要切换到 Coze 内置模型
+  useEffect(() => {
+    if (hasCheckedProviderRef.current) return;
+    // 等待 providersConfig 有值后再检查（首次渲染时 localStorage 恢复的值已可用）
+    if (!providersConfig || Object.keys(providersConfig).length === 0) return;
+    
+    hasCheckedProviderRef.current = true;
+
     if (providerId && providerId !== 'coze') {
       const providerConfig = providersConfig[providerId as ProviderId];
       const requiresApiKey = providerConfig?.requiresApiKey ?? PROVIDERS[providerId as ProviderId]?.requiresApiKey ?? true;
@@ -29,9 +44,7 @@ export function ServerProvidersInit() {
         setModel('coze', 'doubao-seed-2-0-pro-260215');
       }
     }
-    
-    fetchServerProviders();
-  }, [fetchServerProviders, providerId, modelId, providersConfig, setModel]);
+  }, [providerId, providersConfig, setModel]);
 
   return null;
 }
