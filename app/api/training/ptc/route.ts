@@ -93,29 +93,19 @@ export async function POST(request: NextRequest) {
 
     if (runningJobs && runningJobs.length > 0) {
       const runningJob = runningJobs[0];
-      // 如果 running 任务超过 10 分钟，标记为失败（防止卡死任务阻止新任务）
-      const jobAge = Date.now() - new Date(runningJob.created_at).getTime();
-      if (jobAge > 10 * 60 * 1000) {
-        console.warn(`[PTC API] 清理超时 running 任务: ${runningJob.id}, age: ${Math.round(jobAge / 1000)}s`);
-        await client
-          .from('generation_jobs')
-          .update({ status: 'failed', error: '任务超时自动清理（>10min）', updated_at: new Date().toISOString() })
-          .eq('id', runningJob.id);
-      } else {
-        return NextResponse.json(
-          {
-            error: '已有PTC任务正在执行',
-            code: 'TASK_IN_PROGRESS',
-            runningJob: {
-              id: runningJob.id,
-              step: runningJob.step,
-              progress: runningJob.progress,
-              message: runningJob.message,
-            },
+      return NextResponse.json(
+        {
+          error: '已有PTC任务正在执行',
+          code: 'TASK_IN_PROGRESS',
+          runningJob: {
+            id: runningJob.id,
+            step: runningJob.step,
+            progress: runningJob.progress,
+            message: runningJob.message,
           },
-          { status: 409 }
-        );
-      }
+        },
+        { status: 409 }
+      );
     }
 
     // 生成场景 ID

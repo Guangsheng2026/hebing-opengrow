@@ -46,14 +46,8 @@ export async function executePTCTrainingJob(
   const { input, entity_id: scenarioId } = job;
   const { onProgress } = context;
   const startTime = Date.now();
-  const GLOBAL_TIMEOUT_MS = 5 * 60 * 1000; // 5 分钟全局超时
 
   log.info(`[PTC 执行器] 开始`, { jobId: job.id, scenarioId });
-
-  // 全局超时保护：防止 LLM 卡死导致任务永远不结束
-  const globalTimeout = setTimeout(() => {
-    log.error(`[PTC 执行器] 全局超时 (${GLOBAL_TIMEOUT_MS / 1000}s)`, { jobId: job.id });
-  }, GLOBAL_TIMEOUT_MS);
 
   try {
     // ========================================
@@ -534,8 +528,6 @@ export async function executePTCTrainingJob(
       success: false,
       error: { code: GenerationErrorCode.INTERNAL_ERROR, message, retryable: true },
     };
-  } finally {
-    clearTimeout(globalTimeout);
   }
 }
 

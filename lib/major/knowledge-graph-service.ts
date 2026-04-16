@@ -472,7 +472,7 @@ export class EChartsConfigBuilder {
         textStyle: {
           color: '#000000',
           fontSize: 18,
-          fontFamily: '"Songti SC", "SimSun", serif',
+          fontFamily: 'Noto Serif SC',
           fontWeight: 'bold',
         },
       },
