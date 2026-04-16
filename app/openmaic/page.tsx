@@ -729,7 +729,7 @@ function HomePage() {
                         currentStep: 'playing' as const,
                       };
                       sessionStorage.setItem('generationSession', JSON.stringify(sessionState));
-                      router.push('/classroom/' + classroom.id);
+                      router.push('/stage/' + classroom.id);
                     }}
                   />
                 </motion.div>

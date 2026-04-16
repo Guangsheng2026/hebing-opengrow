@@ -3,10 +3,7 @@ import { db } from '@/src/storage/database';
 
 /**
  * GET /api/classroom/[id]
- * 获取课堂详情
- * 支持两种模式：
- * 1. 有 openmaic_id → 返回 embedUrl（外部 OpenMAIC 平台）
- * 2. 有 stage 数据 → 返回 stage + scenes（本地生成）
+ * 获取课堂详情（学生查看已发布的课堂）
  */
 export async function GET(
   request: NextRequest,
@@ -29,33 +26,16 @@ export async function GET(
       );
     }
 
-    // 构建返回数据
-    const result: Record<string, any> = {
-      id: classroom.id,
-      name: classroom.name || classroom.title || '互动课堂',
-      description: classroom.description,
-      status: classroom.status,
-      created_at: classroom.created_at,
-    };
-
-    // 优先使用 openmaic_id（外部 OpenMAIC 平台课堂）
-    if (classroom.openmaic_id || classroom.openmaicId) {
-      result.openmaicId = classroom.openmaic_id || classroom.openmaicId;
-      result.embedUrl = classroom.embed_url || classroom.embedUrl ||
-        `${process.env.NEXT_PUBLIC_OPENMAIC_URL || 'https://open.maic.chat'}/stage/${result.openmaicId}?embed=true`;
-    }
-
-    // 如果有本地 stage 数据，也返回
-    if (classroom.stage) {
-      result.stage = classroom.stage;
-    }
-    if (classroom.scenes) {
-      result.scenes = classroom.scenes;
-    }
-
     return NextResponse.json({
       success: true,
-      classroom: result,
+      classroom: {
+        id: classroom.id,
+        name: classroom.name || classroom.title || '互动课堂',
+        openmaicId: classroom.openmaic_id || classroom.openmaicId,
+        embedUrl: classroom.embed_url || classroom.embedUrl,
+        description: classroom.description,
+        created_at: classroom.created_at,
+      },
     });
   } catch (err: any) {
     console.error('[classroom/[id]] 获取课堂详情失败:', err);

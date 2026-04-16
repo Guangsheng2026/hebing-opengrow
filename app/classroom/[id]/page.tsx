@@ -1,25 +1,8 @@
 'use client';
 
 import React, { useEffect, useState, use } from 'react';
-import { ArrowLeft, Loader2, AlertCircle, Send } from 'lucide-react';
+import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useStageStore } from '@/lib/store/stage';
-import { saveStageData } from '@/lib/utils/stage-storage';
-import { PublishToClassModal } from '@/src/components/publish-to-class-modal';
-import type { Stage as StageType, Scene } from '@/lib/types/stage';
-import type { ChatSession } from '@/lib/types/chat';
-
-interface ClassroomData {
-  id: string;
-  name: string;
-  description?: string;
-  status?: string;
-  openmaicId?: string;
-  embedUrl?: string;
-  stage?: StageType;
-  scenes?: Scene[];
-  created_at?: string;
-}
 
 interface ClassroomPlayerPageProps {
   params: Promise<{ id: string }>;
@@ -30,37 +13,19 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [classroomName, setClassroomName] = useState('互动课堂');
-  const [showPublishModal, setShowPublishModal] = useState(false);
-
-  const stageStoreStage = useStageStore((s) => s.stage);
-  const loadFromStorage = useStageStore((s) => s.loadFromStorage);
-
-  // classroomName 优先从 store 获取
-  useEffect(() => {
-    if (stageStoreStage?.name) {
-      setClassroomName(stageStoreStage.name);
-    }
-  }, [stageStoreStage?.name]);
+  const [classroomData, setClassroomData] = useState<{
+    id: string;
+    name: string;
+    openmaicId?: string;
+    embedUrl?: string;
+  } | null>(null);
 
   useEffect(() => {
-    loadClassroom();
+    fetchClassroom();
   }, [id]);
 
-  const loadClassroom = async () => {
+  const fetchClassroom = async () => {
     try {
-      // 1. 优先从 IndexedDB 加载（刚生成完的数据在这里）
-      try {
-        await loadFromStorage(id);
-        // loadFromStorage 成功说明 IndexedDB 有数据，store 会自动更新
-        // 设置 classroomName
-        setLoading(false);
-        return;
-      } catch {
-        // IndexedDB 没有数据，继续走 API
-      }
-
-      // 2. 从数据库 API 获取
       const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
       const response = await fetch(`/api/classroom/${id}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -73,27 +38,12 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
 
       const data = await response.json();
       if (data.success && data.classroom) {
-        const classroom = data.classroom;
-        setClassroomName(classroom.name || '互动课堂');
-
-        // 如果有本地 stage 数据，保存到 IndexedDB 并加载到 store
-        if (classroom.stage && !classroom.embedUrl && !classroom.openmaicId) {
-          await saveStageData(id, {
-            stage: classroom.stage,
-            scenes: classroom.scenes || [],
-            currentSceneId: classroom.scenes?.[0]?.id || null,
-            chats: [] as ChatSession[],
-          });
-          await loadFromStorage(id);
-        } else if (classroom.embedUrl || classroom.openmaicId) {
-          // 外部 OpenMAIC 课堂，无需加载到 store
-        }
+        setClassroomData(data.classroom);
       } else {
         throw new Error(data.error || '加载课堂失败');
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : '加载课堂失败';
-      setError(message);
+    } catch (err: any) {
+      setError(err.message || '加载课堂失败');
     } finally {
       setLoading(false);
     }
@@ -110,13 +60,13 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
     );
   }
 
-  if (error) {
+  if (error || !classroomData) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center max-w-md">
           <AlertCircle className="w-12 h-12 text-coral-red mx-auto mb-4" />
           <h2 className="text-xl font-bold text-foreground mb-2">加载失败</h2>
-          <p className="text-muted-foreground mb-6">{error}</p>
+          <p className="text-muted-foreground mb-6">{error || '课堂不存在'}</p>
           <button
             onClick={() => router.back()}
             className="px-6 py-2.5 bg-morning-orange text-white rounded-xl hover:bg-morning-orange/90 transition-colors"
@@ -128,86 +78,49 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
     );
   }
 
-  // 有 stage 数据 → 渲染 Stage 组件（预览 + 发布按钮）
-  if (stageStoreStage?.id === id) {
-    return (
-      <>
-        <StagePlayer classroomId={id} />
+  // 构建 OpenMAIC 嵌入 URL
+  const embedUrl = classroomData.embedUrl || 
+    (classroomData.openmaicId 
+      ? `${process.env.NEXT_PUBLIC_OPENMAIC_URL || 'https://open.maic.chat'}/stage/${classroomData.openmaicId}?embed=true`
+      : null);
 
-        {/* 悬浮操作栏：返回 + 发布 */}
-        <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2.5 bg-foreground/80 backdrop-blur-md text-white">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              className="p-1.5 hover:bg-white/10 rounded-lg transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div>
-              <p className="text-sm font-medium">{classroomName}</p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowPublishModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-morning-orange hover:bg-morning-orange/90 rounded-xl text-sm font-medium transition-colors"
-          >
-            <Send className="w-4 h-4" />
-            发布到班级
-          </button>
-        </div>
-
-        <PublishToClassModal
-          isOpen={showPublishModal}
-          onClose={() => setShowPublishModal(false)}
-          contentType="classroom"
-          contentId={id}
-          contentTitle={classroomName}
-          onPublishSuccess={() => {
-            setShowPublishModal(false);
-            router.push('/openmaic');
-          }}
-        />
-      </>
-    );
-  }
-
-  // 无 stage 数据，显示错误
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="text-center">
-        <AlertCircle className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="text-muted-foreground">课堂内容暂不可用</p>
-        <p className="text-sm text-muted-foreground/50 mt-1">请联系教师重新发布</p>
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card/80 backdrop-blur-sm shrink-0">
+        <button
+          onClick={() => router.back()}
+          className="p-2 hover:bg-muted/50 rounded-xl transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 text-foreground" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-base font-semibold text-foreground truncate">
+            {classroomData.name}
+          </h1>
+          <p className="text-xs text-muted-foreground/60">互动课堂</p>
+        </div>
       </div>
+
+      {/* Content */}
+      {embedUrl ? (
+        <div className="flex-1 relative">
+          <iframe
+            src={embedUrl}
+            className="absolute inset-0 w-full h-full border-0"
+            allow="microphone; camera; fullscreen"
+            title={classroomData.name}
+          />
+        </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <AlertCircle className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="text-muted-foreground">课堂内容暂不可用</p>
+            <p className="text-sm text-muted-foreground/50 mt-1">请联系教师重新发布</p>
+          </div>
+        </div>
+      )}
     </div>
   );
-}
-
-/**
- * Stage 播放器组件 - 动态加载 Stage 组件
- */
-function StagePlayer({ classroomId }: { classroomId: string }) {
-  const [StageComp, setStageComp] = useState<React.ComponentType<{
-    isEmbed?: boolean;
-    classroomId?: string;
-  }> | null>(null);
-
-  useEffect(() => {
-    import('@/components/stage').then(({ Stage }) => {
-      setStageComp(() => Stage);
-    });
-  }, []);
-
-  if (!StageComp) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          <span className="text-muted-foreground">加载播放器...</span>
-        </div>
-      </div>
-    );
-  }
-
-  return <StageComp isEmbed={true} classroomId={classroomId} />;
 }
