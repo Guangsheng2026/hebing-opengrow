@@ -308,10 +308,11 @@ function enhancePortraitPrompt(params: CharacterPortraitParams): string {
   // ⭐ 纯白色背景，用于抠像
   // 白色背景比绿色更优：不会与深色/彩色服装冲突
   // AI 生成纯白背景后，代码通过 RGB 阈值检测移除白色像素
-  baseParts.push('9:16 vertical format, upper body portrait');
+  baseParts.push('9:16 vertical format, half-body portrait from below waist to top of head, complete hair visible');
   baseParts.push('EXACT background: RGB(255, 255, 255), pure white #FFFFFF, solid color, no gradients, no shadows');
+  baseParts.push('eye-level shot, front-facing, directly facing camera, head positioned at top one-third of frame');
   baseParts.push('photorealistic, detailed face, sharp focus, studio lighting');
-  baseParts.push('front-facing, looking at camera, professional pose');
+  baseParts.push('professional pose, torso and above visible, complete hairstyle');
   baseParts.push('IMPORTANT: Background must be PURE WHITE RGB(255,255,255), solid color #FFFFFF');
   baseParts.push('Character must NOT wear white or very light gray clothing, use dark or colorful clothes');
   // ⭐ 禁止生成文字（防止 AI 在图片上添加标签/说明文字/外国文字）
@@ -359,7 +360,7 @@ class TrainingImageGenerator {
       
       log.info('[生成角色立绘] 使用提示词', { prompt: enhancedPrompt.slice(0, 150) });
       
-      // 3. 调用 OpenMAIC API 生成图片（9:16 竖版）
+      // 3. 调用 OpenMAIC API 生成图片（9:16 竖版半身立绘）
       const result = await generateImageViaAPI(
         {
           prompt: enhancedPrompt,
@@ -643,9 +644,11 @@ function buildPortraitPrompt(params: CharacterPortraitParams): string {
   // ⭐ 纯白色背景，用于抠像
   // 白色检测：R > 240, G > 240, B > 240
   // 明确指定 RGB 值帮助 AI 生成纯色背景
-  parts.push('portrait, 9:16 vertical format, upper body shot');
+  parts.push('9:16 vertical format, half-body portrait from below waist to top of head, complete hair visible');
   parts.push('EXACT background: RGB(255, 255, 255), pure white, solid color, no gradients, no shadows');
+  parts.push('eye-level shot, front-facing, directly facing camera, head positioned at top one-third of frame');
   parts.push('photorealistic, detailed face, sharp focus, professional studio lighting');
+  parts.push('torso and above visible, complete hairstyle, professional pose');
   parts.push('IMPORTANT: Background must be PURE WHITE RGB(255,255,255), solid color #FFFFFF');
   parts.push('Character must NOT wear white or very light gray clothing, use dark or colorful clothes');
   

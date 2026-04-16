@@ -255,7 +255,7 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
     "personality": "性格关键词+具体表现",
     "goal": "个人诉求", "speakingStyle": "说话风格",
     "initialEmotion": "初始情绪",
-    "portraitPrompt": "中国人立绘中文提示词(年龄/发型/穿着/姿态/表情)",
+    "portraitPrompt": "中国人立绘中文提示词(年龄/发型/穿着/表情)，统一规格：腰际以下到头部的上半身，平视正面直面镜头，头部在上三分之一处，9:16竖版",
     "exclusiveKnowledge": ["知道的关键信息"], "unknownTopics": ["不知道的事"],
     "bottomLine": "不让步的底线",
     "heldMaterialIds": ["material-key-X"],
@@ -298,7 +298,7 @@ ${demand.studentRole && demand.studentRole !== '学员' ? `学员角色：${dema
   "imagePrompts": {
     "cover": "封面图中文提示词(中国现代场景,16:9)",
     "venue": "场地中文提示词(中国现代场景,16:9)",
-    "portraits": [{"characterName":"NPC姓名","prompt":"中国人立绘中文提示词(3:4)"}]
+    "portraits": [{"characterName":"NPC姓名","prompt":"中国人立绘中文提示词(9:16竖版,上半身腰以下到头顶,平视正面,头部在上三分之一处)"}]
   }
 }`;
 
@@ -440,7 +440,7 @@ function buildPTCSceneFromAI(ai: PTC_AIOutput, demand: PTC_DemandOutput): PTC_Ra
     goal: char.goal,
     speakingStyle: char.speakingStyle,
     initialEmotion: char.initialEmotion,
-    portraitPrompt: char.portraitPrompt || `${char.gender === 'male' ? '男性' : '女性'}，${char.roleTitle}，专业形象`,
+    portraitPrompt: char.portraitPrompt || `${char.gender === 'male' ? '男性' : '女性'}，${char.roleTitle}，专业形象，上半身腰以下到头顶，平视正面直面镜头，9:16竖版`,
     heldMaterials: char.heldMaterialIds || [],
     materialDeliveryRules: char.materialDeliveryRules || [],
     exclusiveKnowledge: char.exclusiveKnowledge || [],
@@ -577,7 +577,7 @@ function buildPTCSceneFromRules(
         goal: '配合完成实训',
         speakingStyle: '正常沟通',
         initialEmotion: 'calm',
-        portraitPrompt: '中国人，30岁中国男性，短发，穿深蓝色西装，站姿，中国人面孔黑发',
+        portraitPrompt: '中国人，30岁中国男性，短发，穿深蓝色西装，上半身腰以下到头顶，平视正面直面镜头，头部在上三分之一处，9:16竖版，中国人面孔黑发',
         heldMaterials: ['material-key-1'],
         materialDeliveryRules: [
           {

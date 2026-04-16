@@ -412,7 +412,7 @@ ${character.humanFlaw}
     const clothingDesc = character.clothing || style;
     const appearanceDesc = character.appearance || 'professional look';
     
-    return `portrait of ${character.name}, ${ageDesc} Chinese ${appearanceDesc}, wearing ${clothingDesc}, Chinese face, black hair, upper body, pure white background, looking at camera, photorealistic, detailed face, NO TEXT, NO LABELS, NO ENGLISH TEXT, 4K`;
+    return `portrait of ${character.name}, ${ageDesc} Chinese ${appearanceDesc}, wearing ${clothingDesc}, Chinese face, black hair, half-body portrait from below waist to top of head, complete hair visible, eye-level shot, front-facing, directly facing camera, head at top one-third of frame, 9:16 ratio, pure white background, photorealistic, detailed face, NO TEXT, NO LABELS, NO ENGLISH TEXT, 4K`;
   }
 }
 

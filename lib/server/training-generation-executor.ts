@@ -985,7 +985,7 @@ ${knowledgeAreas.join('、')}
     humanFlaw: '不会替学员兜底、不主动干预',
     speakingStyle: '亲切、专业、善于用实例解释',
     stance: 'supportive',
-    portraitPrompt: '40-year-old Chinese male mentor, wearing light blue shirt, friendly professional expression, upper body portrait, pure white background, looking at camera, photorealistic, detailed face',
+    portraitPrompt: '40-year-old Chinese male mentor, wearing light blue shirt, friendly professional expression, half-body portrait from below waist to top of head, complete hair visible, eye-level shot, front-facing, directly facing camera, head at top one-third of frame, 9:16 ratio, pure white background, photorealistic, detailed face',
     knows: knowledgeAreas,
     doesNotKnow: [],
     gender: 'male',

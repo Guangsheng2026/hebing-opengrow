@@ -599,7 +599,7 @@ function fixR6(scene: PTC_RawScene, error: PTC_ValidationError): void {
       scene.imagePrompts.portraits.push({
         characterId: char.id,
         characterName: char.name,
-        prompt: char.portraitPrompt || `${char.gender === 'female' ? '女性' : '男性'}，${char.roleTitle}，专业形象，3:4比例`,
+        prompt: char.portraitPrompt || `${char.gender === 'female' ? '女性' : '男性'}，${char.roleTitle}，专业形象，上半身腰以下到头顶，平视正面，9:16竖版`,
       });
     }
   }
