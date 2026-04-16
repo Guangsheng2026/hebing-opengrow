@@ -41,6 +41,20 @@ export async function saveStageData(stageId: string, data: StageStoreData): Prom
   try {
     const now = Date.now();
 
+    // 获取 authorId：优先用传入值，否则从 localStorage 补全
+    let authorId = data.author_id;
+    if (!authorId) {
+      try {
+        const userJson = localStorage.getItem('user');
+        if (userJson) {
+          const user = JSON.parse(userJson);
+          authorId = user.id;
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
     // 1. Save to IndexedDB (for offline access and fast local loading)
     await db.stages.put({
       id: stageId,
@@ -52,7 +66,7 @@ export async function saveStageData(stageId: string, data: StageStoreData): Prom
       style: data.stage.style,
       currentSceneId: data.currentSceneId || undefined,
       agentIds: data.stage.agentIds,
-      authorId: data.author_id,
+      authorId: authorId,
     });
 
     // Delete old scenes first to avoid orphaned data
@@ -195,9 +209,11 @@ export async function listStages(): Promise<StageListItem[]> {
     }
 
     // Build query - filter by authorId if user is logged in
+    // Also include records where authorId is undefined (legacy data)
     let stages;
     if (currentUserId) {
-      stages = await db.stages.where('authorId').equals(currentUserId).reverse().sortBy('updatedAt');
+      const allStages = await db.stages.orderBy('updatedAt').reverse().toArray();
+      stages = allStages.filter(s => !s.authorId || s.authorId === currentUserId);
     } else {
       stages = await db.stages.orderBy('updatedAt').reverse().toArray();
     }
