@@ -98,8 +98,6 @@ function HomePage() {
   // Check if embedded (from textbook) - hide back button and recent classrooms
   const searchParams = useSearchParams();
   const isEmbed = searchParams.get('embed') === 'true';
-  const publishFromGeneration = searchParams.get('publish');
-  const publishNameFromGeneration = searchParams.get('publishName');
 
   // Hydrate client-only state after mount (avoids SSR mismatch)
   /* eslint-disable react-hooks/set-state-in-effect -- Hydration from localStorage must happen in effect */
@@ -198,14 +196,6 @@ function HomePage() {
       if (list.length > 0) {
         const slides = await getFirstSlideByStages(list.map((c) => c.id));
         setThumbnails(slides);
-      }
-      // 生成完成后自动弹出发布对话框
-      if (publishFromGeneration) {
-        setPublishClassroomId(publishFromGeneration);
-        setPublishClassroomName(decodeURIComponent(publishNameFromGeneration || '互动课堂'));
-        setShowPublishModal(true);
-        // 清除 URL 参数，避免刷新后再次弹出
-        router.replace('/openmaic', { scroll: false });
       }
     } catch (err) {
       log.error('Failed to load classrooms:', err);

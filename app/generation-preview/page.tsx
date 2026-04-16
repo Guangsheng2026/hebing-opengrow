@@ -777,9 +777,8 @@ function GenerationPreviewContent() {
 
       sessionStorage.removeItem('generationSession');
       await store.saveToStorage();
-      // 生成完成后跳回 OpenMAIC 页面，自动弹出发布对话框
-      const publishName = encodeURIComponent(stage.name || '互动课堂');
-      router.push(`/openmaic?publish=${stage.id}&publishName=${publishName}`);
+      // 生成完成后跳到课堂预览页，老师先体验再发布
+      router.push(`/classroom/${stage.id}?preview=true`);
     } catch (err) {
       // AbortError is expected when navigating away — don't show as error
       if (err instanceof DOMException && err.name === 'AbortError') {

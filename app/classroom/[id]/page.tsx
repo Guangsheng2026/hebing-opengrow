@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
-import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState, use, useCallback } from 'react';
+import { ArrowLeft, Loader2, AlertCircle, Send } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useStageStore } from '@/lib/store/stage';
 import { saveStageData } from '@/lib/utils/stage-storage';
+import { PublishToClassModal } from '@/src/components/publish-to-class-modal';
 import type { Stage as StageType, Scene } from '@/lib/types/stage';
 import type { ChatSession } from '@/lib/types/chat';
 
@@ -27,10 +28,14 @@ interface ClassroomPlayerPageProps {
 export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps) {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isPreview = searchParams.get('preview') === 'true';
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [classroomData, setClassroomData] = useState<ClassroomData | null>(null);
   const [playMode, setPlayMode] = useState(false);
+  const [showPublishModal, setShowPublishModal] = useState(false);
 
   const stageStoreStage = useStageStore((s) => s.stage);
   const loadFromStorage = useStageStore((s) => s.loadFromStorage);
@@ -114,7 +119,48 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
 
   // 本地生成的课堂且已加载到 store → 渲染 Stage 组件
   if (playMode && stageStoreStage?.id === id) {
-    return <StagePlayer classroomId={id} />;
+    return (
+      <>
+        <StagePlayer classroomId={id} />
+        {/* 预览模式下显示顶部操作栏 */}
+        {isPreview && (
+          <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2.5 bg-foreground/80 backdrop-blur-md text-white">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => router.back()}
+                className="p-1.5 hover:bg-white/10 rounded-lg transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div>
+                <p className="text-sm font-medium">{classroomData.name}</p>
+                <p className="text-xs text-white/60">预览模式</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowPublishModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-morning-orange hover:bg-morning-orange/90 rounded-xl text-sm font-medium transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              发布到班级
+            </button>
+          </div>
+        )}
+
+        <PublishToClassModal
+          isOpen={showPublishModal}
+          onClose={() => setShowPublishModal(false)}
+          contentType="classroom"
+          contentId={id}
+          contentTitle={classroomData.name}
+          onPublishSuccess={() => {
+            setShowPublishModal(false);
+            // 发布成功后跳回 OpenMAIC 页面
+            router.push('/openmaic');
+          }}
+        />
+      </>
+    );
   }
 
   return (
@@ -133,6 +179,16 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
           </h1>
           <p className="text-xs text-muted-foreground/60">互动课堂</p>
         </div>
+        {/* 预览模式下显示发布按钮 */}
+        {isPreview && (
+          <button
+            onClick={() => setShowPublishModal(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-morning-orange text-white rounded-xl text-sm font-medium hover:bg-morning-orange/90 transition-colors"
+          >
+            <Send className="w-4 h-4" />
+            发布到班级
+          </button>
+        )}
       </div>
 
       {/* Content */}
@@ -154,6 +210,19 @@ export default function ClassroomPlayerPage({ params }: ClassroomPlayerPageProps
           </div>
         </div>
       )}
+
+      {/* 发布弹窗 */}
+      <PublishToClassModal
+        isOpen={showPublishModal}
+        onClose={() => setShowPublishModal(false)}
+        contentType="classroom"
+        contentId={id}
+        contentTitle={classroomData.name}
+        onPublishSuccess={() => {
+          setShowPublishModal(false);
+          router.push('/openmaic');
+        }}
+      />
     </div>
   );
 }
