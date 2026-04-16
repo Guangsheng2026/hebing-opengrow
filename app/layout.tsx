@@ -13,6 +13,7 @@ import { BookwormProvider } from '@/lib/bookworm-context';
 import { ErrorReporterInit } from '@/components/error-reporter-init';
 import { ServerProvidersInit } from '@/components/server-providers-init';
 import { SchedulerInit } from '@/components/scheduler-init';
+import { ClickDiagnostics } from '@/components/click-diagnostics';
 
 const inter = localFont({
   src: '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
@@ -53,6 +54,7 @@ export default function RootLayout({
                 <SchedulerInit />
                 {children}
                 <Toaster position="top-center" />
+                <ClickDiagnostics />
               </BookwormProvider>
             </UserProvider>
           </I18nProvider>
