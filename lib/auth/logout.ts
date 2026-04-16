@@ -40,7 +40,8 @@ export async function performLogout() {
   //    - 所有 React 状态清零
   //    - 重新读取 cookies（此时已被服务端清除）
   //    - 避免认证检查 → 重定向 → 认证检查的死循环
+  //    - ?logout=true 参数防止 auth 页面自动跳回（UserContext 可能读到残留 cookie）
   if (typeof window !== 'undefined') {
-    window.location.href = '/auth';
+    window.location.href = '/auth?logout=true';
   }
 }

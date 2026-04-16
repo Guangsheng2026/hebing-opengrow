@@ -125,9 +125,11 @@ export async function GET(request: NextRequest) {
           id: assoc.id,
           progress: assoc.progress,
           created_at: assoc.created_at,
-          textbook: {
+          textbooks: {  // ⚠️ 注意：用 textbooks（复数）匹配前端 StudentTextbook 类型
             ...textbook,
-            author_name: authorMap[textbook.author_id] || '未知作者'
+            users: {
+              nickname: authorMap[textbook.author_id] || '未知作者'
+            }
           }
         };
       }).filter(Boolean);
