@@ -42,12 +42,13 @@ interface StudentTextbook {
     last_read_at?: string;
   };
   created_at: string;
-  textbooks: {
+  textbook: {
     id: string;
     title: string;
     description?: string;
     cover_url?: string;
     access_code?: string;
+    author_name?: string;
     users?: {
       nickname: string;
     };
@@ -232,7 +233,7 @@ export default function StudentPage() {
       }
 
       const alreadyJoined = textbooks.some(
-        (t) => t.textbooks.access_code === accessCode.trim()
+        (t) => t.textbook.access_code === accessCode.trim()
       );
       if (alreadyJoined) {
         setJoinError('您已经加入了这本教材');
@@ -294,7 +295,7 @@ export default function StudentPage() {
               onClick={() => {
                 // 跳转到最近学习的教材仪表盘，或第一本教材
                 const recentTextbook = textbooks.find(t => t.progress?.last_read_at) || textbooks[0];
-                router.push(`/student/dashboard/${recentTextbook.textbooks.id}`);
+                router.push(`/student/dashboard/${recentTextbook.textbook.id}`);
               }}
               className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-warm-wood bg-warm-wood/10 rounded-full border border-warm-wood/20 hover:bg-warm-wood/15 transition-all"
             >
@@ -654,26 +655,26 @@ export default function StudentPage() {
                 
                 {textbooks.length > 0 ? (
                   <div className="space-y-2">
-                    {textbooks.slice(0, 2).map((item) => (
+                    {textbooks.filter(item => item.textbook).slice(0, 2).map((item) => (
                       <div
                         key={item.id}
                         onClick={(e) => {
                           e.stopPropagation();
-                          router.push(`/student/read/${item.textbooks.id}`);
+                          router.push(`/student/read/${item.textbook.id}`);
                         }}
                         className="flex items-center gap-3 p-3 bg-white/60 rounded-xl hover:bg-white/80 transition-colors cursor-pointer group"
                       >
                         <div className="w-9 h-9 rounded-lg bg-morning-orange/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                          {item.textbooks.cover_url ? (
-                            <img src={item.textbooks.cover_url} alt="" className="w-full h-full object-cover" />
+                          {item.textbook.cover_url ? (
+                            <img src={item.textbook.cover_url} alt="" className="w-full h-full object-cover" />
                           ) : (
                             <BookOpen className="w-4.5 h-4.5 text-morning-orange" />
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="font-medium text-foreground text-sm truncate">{item.textbooks.title}</div>
+                          <div className="font-medium text-foreground text-sm truncate">{item.textbook.title}</div>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground/60">
-                            <span className="truncate">{item.textbooks.users?.nickname || '未知'}</span>
+                            <span className="truncate">{item.textbook.author_name || item.textbook.users?.nickname || '未知'}</span>
                             {item.progress?.completed_chapters && item.progress.completed_chapters.length > 0 && (
                               <span className="text-mint-green font-medium">已学 {item.progress.completed_chapters.length} 章</span>
                             )}

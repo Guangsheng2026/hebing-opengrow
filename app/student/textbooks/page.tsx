@@ -88,7 +88,7 @@ export default function StudentTextbooksPage() {
         // 转换数据格式：API 返回的是 student_textbooks 格式
         const formattedTextbooks = data.textbooks.map((item: any) => ({
           id: item.id,
-          textbooks: item.textbooks || item,
+          textbooks: item.textbook || item.textbooks || item,
           progress: item.progress,
           joined_at: item.created_at || item.joined_at,
         }));
