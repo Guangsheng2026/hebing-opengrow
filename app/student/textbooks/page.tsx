@@ -36,6 +36,7 @@ interface StudentTextbook {
     description?: string;
     cover_url?: string;
     topic?: string;
+    author_name?: string;
     created_at: string;
     users?: {
       id: string;
@@ -311,10 +312,10 @@ export default function StudentTextbooksPage() {
                       )}
                       
                       <div className="flex items-center gap-3 text-xs text-muted-foreground/50 mb-2">
-                        {item.textbooks.users?.nickname && (
+                        {(item.textbooks.author_name || item.textbooks.users?.nickname) && (
                           <span className="flex items-center gap-1">
                             <Users className="w-3 h-3" />
-                            {item.textbooks.users.nickname}
+                            {item.textbooks.author_name || item.textbooks.users?.nickname}
                           </span>
                         )}
                         <span className="flex items-center gap-1">
