@@ -91,12 +91,14 @@ export async function GET(
       return NextResponse.json({ items: [], total: 0 });
     }
     
-    // 3. 获取教材详情
+    // 3. 获取各类型内容详情
     const textbookIds = contents.filter(c => c.content_type === 'textbook').map(c => c.content_id);
     const trainingIds = contents.filter(c => c.content_type === 'training').map(c => c.content_id);
+    const classroomIds = contents.filter(c => c.content_type === 'classroom').map(c => c.content_id);
+    const assignmentIds = contents.filter(c => c.content_type === 'assignment').map(c => c.content_id);
     let contentDetails: Record<string, any> = {};
     
-    logDebug('准备查询内容详情', { textbookIds, trainingIds });
+    logDebug('准备查询内容详情', { textbookIds, trainingIds, classroomIds, assignmentIds });
     
     // 查询教材详情
     if (textbookIds.length > 0) {
@@ -125,12 +127,45 @@ export async function GET(
         contentDetails[`training_${t.id}`] = t;
       });
     }
+
+    // 查询互动课堂详情
+    if (classroomIds.length > 0) {
+      const { data: classrooms, error: classroomError } = await client
+        .from('classrooms')
+        .select('id, title, description')
+        .in('id', classroomIds);
+      
+      logDebug('课堂查询结果', { classrooms, classroomError });
+      
+      classrooms?.forEach(c => {
+        contentDetails[`classroom_${c.id}`] = c;
+      });
+    }
+
+    // 查询作业/考试详情
+    if (assignmentIds.length > 0) {
+      const { data: assignments, error: assignmentError } = await client
+        .from('assignments')
+        .select('id, title, description')
+        .in('id', assignmentIds);
+      
+      logDebug('作业查询结果', { assignments, assignmentError });
+      
+      assignments?.forEach(a => {
+        contentDetails[`assignment_${a.id}`] = a;
+      });
+    }
     
-    // 4. 合并数据
-    const items = contents.map(item => ({
-      ...item,
-      content_detail: contentDetails[`${item.content_type}_${item.content_id}`] || null,
-    }));
+    // 4. 合并数据 — 兜底使用 class_contents 自身的 title
+    const items = contents.map(item => {
+      const detail = contentDetails[`${item.content_type}_${item.content_id}`];
+      return {
+        ...item,
+        content_detail: detail || null,
+        // 确保总有 title：优先用关联表标题，其次用 class_contents 自身标题
+        display_title: detail?.title || item.title || null,
+      };
+    });
     
     logDebug('返回结果', { itemsCount: items.length, total: count });
     return NextResponse.json({ items, total: count || 0 });

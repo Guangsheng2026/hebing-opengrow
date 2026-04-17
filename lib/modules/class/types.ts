@@ -362,6 +362,8 @@ export interface ClassContent {
   content_type: ContentType;
   content_id: string;
   publisher_id: string;
+  title?: string;
+  description?: string;
   
   published_at: string;
   deadline?: string;
@@ -373,6 +375,9 @@ export interface ClassContent {
   
   // 关联的内容详情
   content_detail?: TextbookContent | AssignmentContent | ExamContent;
+  
+  // API 返回的兜底标题
+  display_title?: string;
   
   // 发布者信息
   publisher?: TeacherInfo;

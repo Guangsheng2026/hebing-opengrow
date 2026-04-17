@@ -819,7 +819,7 @@ export default function ClassDetailPage() {
                       </div>
                       <div>
                         <p className="font-medium text-warm-wood">
-                          {content.content_detail?.title || '未知内容'}
+                          {content.display_title || content.content_detail?.title || content.title || '未知内容'}
                         </p>
                         <p className="text-sm text-warm-wood/50">
                           {content.content_type === 'textbook' ? '教材' :

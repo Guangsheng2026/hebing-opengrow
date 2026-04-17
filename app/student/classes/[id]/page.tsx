@@ -45,6 +45,7 @@ interface ClassContent {
   description?: string;
   status: string;
   created_at: string;
+  content_id?: string;
 }
 
 interface Announcement {

@@ -108,6 +108,9 @@ export async function GET(
     const classroomIds = (classContents || [])
       .filter((cc: any) => cc.content_type === 'classroom')
       .map((cc: any) => cc.content_id);
+    const assignmentIds = (classContents || [])
+      .filter((cc: any) => cc.content_type === 'assignment')
+      .map((cc: any) => cc.content_id);
 
     // 查询教材详情
     const { data: textbooks } = textbookIds.length > 0 
@@ -124,51 +127,48 @@ export async function GET(
       ? await client.from('classrooms').select('id, title, description').in('id', classroomIds)
       : { data: [] };
 
+    // 查询作业/考试详情
+    const { data: assignments } = assignmentIds.length > 0
+      ? await client.from('assignments').select('id, title, description').in('id', assignmentIds)
+      : { data: [] };
+
     const textbookMap = new Map((textbooks || []).map((t: any) => [t.id, t]));
     const trainingMap = new Map((trainings || []).map((t: any) => [t.id, t]));
     const classroomMap = new Map((classrooms || []).map((c: any) => [c.id, c]));
+    const assignmentMap = new Map((assignments || []).map((a: any) => [a.id, a]));
+
+    const typeLabels: Record<string, string> = {
+      textbook: '教材',
+      training: '实训',
+      classroom: '互动课堂',
+      assignment: '作业',
+      exam: '考试',
+    };
 
     const contents = (classContents || []).map((cc: any) => {
+      // 先尝试从关联表获取详情
+      let detail: any = null;
       if (cc.content_type === 'textbook') {
-        const textbook = textbookMap.get(cc.content_id);
-        return textbook ? {
-          id: textbook.id,
-          type: 'textbook',
-          title: textbook.title || cc.title,
-          description: textbook.description || cc.description,
-          status: cc.status,
-          created_at: cc.created_at,
-        } : null;
+        detail = textbookMap.get(cc.content_id);
       } else if (cc.content_type === 'training') {
-        const training = trainingMap.get(cc.content_id);
-        return training ? {
-          id: training.id,
-          type: 'training',
-          title: training.title || cc.title,
-          description: training.description || cc.description,
-          status: cc.status,
-          created_at: cc.created_at,
-        } : null;
+        detail = trainingMap.get(cc.content_id);
       } else if (cc.content_type === 'classroom') {
-        const classroom = classroomMap.get(cc.content_id);
-        return classroom ? {
-          id: classroom.id,
-          type: 'classroom',
-          title: classroom.title || cc.title,
-          description: classroom.description || cc.description,
-          status: cc.status,
-          created_at: cc.created_at,
-        } : null;
+        detail = classroomMap.get(cc.content_id);
+      } else if (cc.content_type === 'assignment' || cc.content_type === 'exam') {
+        detail = assignmentMap.get(cc.content_id);
       }
+
+      // 兜底：即使关联表查不到记录，也保留 class_contents 自身的数据
       return {
-        id: cc.id,
+        id: detail?.id || cc.content_id,
         type: cc.content_type,
-        title: cc.title || cc.content_type,
-        description: cc.description,
+        title: detail?.title || cc.title || typeLabels[cc.content_type] || cc.content_type,
+        description: detail?.description || cc.description,
         status: cc.status,
         created_at: cc.created_at,
+        content_id: cc.content_id,  // 保留原始 content_id 用于跳转
       };
-    }).filter(Boolean);
+    });
 
     // 5. 获取班级公告（如果表存在）
     let announcements: any[] = [];
